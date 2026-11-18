@@ -1,12 +1,13 @@
-﻿"use client";
+"use client";
 
 import { useState, useMemo } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ExploreLessonCard from "@/components/explore/ExploreLessonCard";
+import EmptyLessonsState from "@/components/ui/EmptyState";
 import { useLessons } from "@/hooks/useLessons";
 import type { Campus, Faculty } from "@/context/AppContext";
-import { Monitor, Video, Building2, MapPin, ShieldCheck, GraduationCap } from "lucide-react";
+import { Monitor, Video, Building2, MapPin, ShieldCheck, GraduationCap, Loader2 } from "lucide-react";
 
 const FACULTIES: Faculty[] = [
   "Software Engineering", "Networking", "Information Management",
@@ -27,7 +28,7 @@ const TIERS = [
 ];
 
 export default function ExplorePage() {
-  const { lessons, loading, fromDb } = useLessons();
+  const { lessons, loading, isEmpty, hasError, noSupabase, error } = useLessons();
   const [campusFilter, setCampusFilter]   = useState<"all" | Exclude<Campus, "both">>("all");
   const [facultyFilter, setFacultyFilter] = useState<"all" | Faculty>("all");
 
@@ -42,7 +43,7 @@ export default function ExplorePage() {
       <Header />
       <main style={{ width: "100%", minHeight: "100vh", backgroundColor: "var(--color-surface-container-low)" }}>
 
-        {/* â”€â”€ Hero banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ── Hero banner ─────────────────────────────────────────────── */}
         <div style={{
           background: "linear-gradient(135deg, #1e1b4b 0%, #3525cd 55%, #4f46e5 100%)",
           padding: "2.5rem 2rem",
@@ -63,14 +64,14 @@ export default function ExplorePage() {
                 AUCA&apos;s Peer Academic Marketplace
               </h1>
               <p style={{ fontFamily: "var(--font-body)", fontSize: "1rem", color: "rgba(255,255,255,0.72)", margin: "0 0 1.25rem", lineHeight: 1.65 }}>
-                Learn from verified AUCA students â€” Masoro &amp; Gishushu campuses. Book recorded lessons, live sessions, campus meetups, or custom locations across Kigali.
+                Learn from verified AUCA students — Masoro &amp; Gishushu campuses. Book recorded lessons, live sessions, campus meetups, or custom locations across Kigali.
               </p>
               {/* Trust badges */}
               <div style={{ display: "flex", gap: "0.625rem", flexWrap: "wrap" }}>
                 {[
                   { icon: <ShieldCheck size={13} />, label: "Escrow Protected" },
                   { icon: <GraduationCap size={13} />, label: "AUCA Verified" },
-                  { icon: <span style={{ fontSize: "0.8rem" }}>ðŸ“±</span>, label: "MTN MoMo & Airtel" },
+                  { icon: <span style={{ fontSize: "0.8rem" }}>📱</span>, label: "MTN MoMo & Airtel" },
                 ].map((b) => (
                   <span key={b.label} style={{
                     display: "flex", alignItems: "center", gap: "0.375rem",
@@ -85,7 +86,7 @@ export default function ExplorePage() {
               </div>
             </div>
 
-            {/* Right â€” 4 tier pills */}
+            {/* Right — 4 tier pills */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.625rem", flexShrink: 0 }}>
               {TIERS.map((t) => (
                 <div key={t.label} style={{
@@ -106,7 +107,7 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        {/* â”€â”€ Sticky filter bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ── Sticky filter bar ────────────────────────────────────────── */}
         <div style={{
           position: "sticky", top: "64px", zIndex: 40,
           backgroundColor: "white",
@@ -161,30 +162,41 @@ export default function ExplorePage() {
             </div>
 
             <span style={{ marginLeft: "auto", fontFamily: "var(--font-label)", fontSize: "0.775rem", fontWeight: 600, color: "var(--color-on-surface-variant)", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              {loading && <span style={{ width: "12px", height: "12px", borderRadius: "50%", border: "2px solid var(--color-primary)", borderTopColor: "transparent", animation: "spin 0.8s linear infinite", display: "inline-block" }} />}
-              {filtered.length} lesson{filtered.length !== 1 ? "s" : ""}
-              {fromDb && <span style={{ padding: "0.125rem 0.5rem", borderRadius: "9999px", backgroundColor: "rgba(0,108,73,0.1)", color: "var(--color-secondary)", fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700 }}>Live</span>}
+              {loading && <Loader2 size={13} color="var(--color-primary)" style={{ animation: "spin 0.8s linear infinite" }} />}
+              {!loading && `${filtered.length} lesson${filtered.length !== 1 ? "s" : ""}`}
+              {loading && "Loading…"}
             </span>
           </div>
         </div>
 
-        {/* â”€â”€ Lessons grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Grid section */}
         <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "1.75rem 2rem 4rem" }}>
-          {filtered.length > 0 ? (
+
+          {loading && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "5rem 2rem", gap: "1rem" }}>
+              <Loader2 size={36} color="var(--color-primary)" style={{ animation: "spin 1s linear infinite" }} />
+              <p style={{ fontFamily: "var(--font-body)", fontSize: "0.9rem", color: "var(--color-on-surface-variant)" }}>Loading lessons from AUCA tutor network�</p>
+            </div>
+          )}
+
+          {!loading && filtered.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.25rem" }}>
               {filtered.map((lesson) => (
                 <ExploreLessonCard key={lesson.id} lesson={lesson} />
               ))}
             </div>
-          ) : (
-            <div style={{ textAlign: "center", padding: "5rem 2rem", backgroundColor: "white", borderRadius: "1rem", border: "1px solid var(--color-outline-variant)" }}>
-              <p style={{ fontFamily: "var(--font-headline)", fontSize: "1.125rem", color: "var(--color-on-surface)", marginBottom: "0.5rem" }}>No lessons found</p>
-              <p style={{ fontFamily: "var(--font-body)", color: "var(--color-on-surface-variant)", fontSize: "0.875rem" }}>Try clearing the filters.</p>
-              <button onClick={() => { setCampusFilter("all"); setFacultyFilter("all"); }}
-                style={{ marginTop: "1rem", padding: "0.5rem 1.25rem", borderRadius: "0.5rem", border: "none", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontWeight: 600, cursor: "pointer" }}>
-                Clear filters
-              </button>
+          )}
+
+          {!loading && !isEmpty && !hasError && filtered.length === 0 && lessons.length > 0 && (
+            <div style={{ textAlign: "center", padding: "4rem 2rem", backgroundColor: "white", borderRadius: "0.875rem", border: "1px solid var(--color-outline-variant)" }}>
+              <p style={{ fontFamily: "var(--font-headline)", fontSize: "1.125rem", color: "var(--color-on-surface)", marginBottom: "0.5rem" }}>No lessons match these filters</p>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: "0.875rem", color: "var(--color-on-surface-variant)", marginBottom: "1.25rem" }}>Try a different campus or faculty combination.</p>
+              <button onClick={() => { setCampusFilter("all"); setFacultyFilter("all"); }} style={{ padding: "0.5rem 1.25rem", borderRadius: "0.5rem", border: "none", cursor: "pointer", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontWeight: 600 }}>Clear filters</button>
             </div>
+          )}
+
+          {!loading && (isEmpty || hasError) && (
+            <EmptyLessonsState noSupabase={noSupabase} hasError={hasError} errorMsg={error} />
           )}
         </div>
       </main>

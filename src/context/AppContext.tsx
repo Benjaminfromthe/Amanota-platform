@@ -144,12 +144,12 @@ type Action =
     }
   | { type: "HYDRATE"; payload: Partial<AppState> };
 
-// ─── Seed data ────────────────────────────────────────────────────────────────
+// ─── Clean initial state — no mock data, everything comes from Supabase ──────
 
 import { appLessons } from "@/lib/data";
 
 const SEED_USER: User = {
-  id: "user-001",
+  id: "",
   name: "",
   initials: "",
   studentId: "",
@@ -159,28 +159,13 @@ const SEED_USER: User = {
   isOnboarded: false,
 };
 
-const SEED_PURCHASES: Purchase[] = [
-  { id: "pur-001", userId: "user-001", lessonId: "comp201", tier: "recorded", pricePaid: 1000, purchasedAt: "2025-01-10T09:00:00Z", status: "active" },
-  { id: "pur-002", userId: "user-001", lessonId: "se304",   tier: "recorded", pricePaid: 1000, purchasedAt: "2025-01-12T14:00:00Z", status: "active" },
-];
-
-const SEED_TRANSACTIONS: WalletTransaction[] = [
-  { id: "wt-001", lessonId: "comp201", tutorId: "tutor-001", totalAmount: 1000, tutorCut: 800,  platformCut: 200, createdAt: "2025-01-10T09:00:00Z" },
-  { id: "wt-002", lessonId: "comp201", tutorId: "tutor-001", totalAmount: 3000, tutorCut: 2400, platformCut: 600, createdAt: "2025-01-14T11:00:00Z" },
-  { id: "wt-003", lessonId: "cs310",   tutorId: "tutor-001", totalAmount: 2000, tutorCut: 1600, platformCut: 400, createdAt: "2025-01-16T15:30:00Z" },
-];
-
-const SEED_BOOKINGS: Booking[] = [
-  { id: "book-001", userId: "user-001", lessonId: "se304", tier: "campus", scheduledDate: "Friday, Oct 25", scheduledTime: "02:00 PM – 02:45 PM", location: "Gishushu Study Hall", status: "upcoming" },
-];
-
 const INITIAL_STATE: AppState = {
-  lessons: appLessons,
+  lessons: appLessons,          // empty [] — populated by useLessons() from Supabase
   currentUser: SEED_USER,
   supabaseUserId: null,
-  purchases: SEED_PURCHASES,
-  walletTransactions: SEED_TRANSACTIONS,
-  bookings: SEED_BOOKINGS,
+  purchases: [],
+  walletTransactions: [],
+  bookings: [],
   creatorLessons: [],
 };
 
@@ -312,7 +297,7 @@ interface AppContextValue extends AppState {
   getPlatformRevenue: () => number;
 }
 const AppContext = createContext<AppContextValue | null>(null);
-const LS_KEY = "amanota-state-v2";   // bump version to avoid stale shape conflicts
+const LS_KEY = "amanota-state-v3";   // v3: cleared all mock seed data
 
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);

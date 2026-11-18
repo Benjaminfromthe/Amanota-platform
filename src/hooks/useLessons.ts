@@ -2,18 +2,16 @@
 
 /**
  * useLessons
- * Loads lessons from Supabase on the client side.
- * Falls back to the seeded appLessons array when:
- *   - Supabase env vars are not set
- *   - The DB is empty (0 rows returned)
- *   - Any network error occurs
+ * Loads lessons exclusively from Supabase.
+ * Returns an empty array when:
+ *   - Supabase env vars are not configured
+ *   - The lessons table has 0 published rows
+ *   - A network error occurs
  *
- * This means the platform works out-of-the-box with no DB config,
- * and automatically shows real data once lessons are uploaded via /creator.
+ * No mock/seed data is ever injected. The platform starts fresh.
  */
 
 import { useState, useEffect } from "react";
-import { appLessons } from "@/lib/data";
 import type { AppLesson } from "@/context/AppContext";
 
 interface DbLesson {
@@ -38,60 +36,66 @@ interface DbLesson {
 }
 
 function dbToAppLesson(row: DbLesson): AppLesson {
-  // Best-effort faculty key mapping
   const facultyKeyMap: Record<string, AppLesson["facultyKey"]> = {
-    "Software Engineering": "Software Engineering",
-    "Networking":           "Networking",
+    "Software Engineering":   "Software Engineering",
+    "Networking":             "Networking",
     "Information Management": "Information Management",
-    "Business":    "Business",
-    "Theology":    "Theology",
-    "Nursing":     "Nursing",
-    "Education":   "Education",
+    "Business":               "Business",
+    "Theology":               "Theology",
+    "Nursing":                "Nursing",
+    "Education":              "Education",
   };
 
-  const fk = (facultyKeyMap[row.faculty] ?? "Software Engineering") as AppLesson["facultyKey"];
-  const tutorName    = row.profiles?.full_name ?? "AUCA Peer Tutor";
-  const tutorInitials = tutorName.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").slice(0, 2).join("");
+  const fk          = facultyKeyMap[row.faculty] ?? "Software Engineering";
+  const tutorName   = row.profiles?.full_name ?? "AUCA Peer Tutor";
+  const initials    = tutorName.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").slice(0, 2).join("") || "AT";
 
   return {
-    id:          row.id,
-    courseCode:  row.course_code,
+    id:           row.id,
+    courseCode:   row.course_code,
     courseCodeColor: "primary",
-    faculty:     row.faculty,
-    facultyKey:  fk,
-    title:       row.title,
-    description: row.description,
-    duration:    row.duration ?? "",
-    thumbnail:   row.thumbnail_url ?? "",
+    faculty:      row.faculty,
+    facultyKey:   fk,
+    title:        row.title,
+    description:  row.description,
+    duration:     row.duration ?? "",
+    thumbnail:    row.thumbnail_url ?? "",
     thumbnailAlt: row.title,
-    tutorId:     row.creator_id ?? "unknown",
-    basePrice:   1000,
+    tutorId:      row.creator_id ?? "unknown",
+    basePrice:    1000,
     tiers: { recorded: 1000, online: 2000, campus: 3000, custom: 5000 },
-    rating:      row.rating ?? 0,
-    reviewCount: row.review_count ?? 0,
-    campus:      (row.campus as AppLesson["campus"]) ?? "both",
-    tags:        row.tags ?? [],
+    rating:       row.rating ?? 0,
+    reviewCount:  row.review_count ?? 0,
+    campus:       (row.campus as AppLesson["campus"]) ?? "both",
+    tags:         row.tags ?? [],
     instructor: {
-      initials: tutorInitials || "AT",
-      name:     tutorName,
-      title:    "AUCA Verified Peer Tutor",
-      color:    "primary",
+      initials,
+      name:  tutorName,
+      title: "AUCA Verified Peer Tutor",
+      color: "primary",
     },
     assets: [],
   };
 }
 
+export type LessonsState = "idle" | "loading" | "loaded" | "error" | "no-supabase";
+
 export function useLessons() {
-  const [lessons,  setLessons]  = useState<AppLesson[]>(appLessons);
-  const [loading,  setLoading]  = useState(false);
-  const [fromDb,   setFromDb]   = useState(false);
+  const [lessons, setLessons]   = useState<AppLesson[]>([]);
+  const [status,  setStatus]    = useState<LessonsState>("idle");
+  const [error,   setError]     = useState<string | null>(null);
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return;          // no Supabase config — keep seed data
 
-    setLoading(true);
+    if (!url || !key) {
+      // Supabase not configured — show empty state
+      setStatus("no-supabase");
+      return;
+    }
+
+    setStatus("loading");
 
     import("@/lib/supabase")
       .then(({ getSupabaseClient }) => {
@@ -102,14 +106,29 @@ export function useLessons() {
           .eq("is_published", true)
           .order("created_at", { ascending: false });
       })
-      .then(({ data, error }) => {
-        if (error || !data || data.length === 0) return; // keep seed data
-        setLessons((data as DbLesson[]).map(dbToAppLesson));
-        setFromDb(true);
+      .then(({ data, error: sbError }) => {
+        if (sbError) {
+          console.error("[useLessons] Supabase error:", sbError.message);
+          setError(sbError.message);
+          setStatus("error");
+          return;
+        }
+        setLessons((data ?? []).map((row) => dbToAppLesson(row as DbLesson)));
+        setStatus("loaded");
       })
-      .catch(() => { /* network error — keep seed data */ })
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        console.error("[useLessons] Fetch error:", err);
+        setStatus("error");
+      });
   }, []);
 
-  return { lessons, loading, fromDb };
+  return {
+    lessons,
+    loading:    status === "loading",
+    isEmpty:    (status === "loaded" || status === "no-supabase") && lessons.length === 0,
+    hasError:   status === "error",
+    noSupabase: status === "no-supabase",
+    status,
+    error,
+  };
 }
