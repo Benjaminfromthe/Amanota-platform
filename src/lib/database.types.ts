@@ -1,7 +1,7 @@
 /**
- * Auto-generated Supabase database types.
- * Re-generate with: npx supabase gen types typescript --project-id <ref> > src/lib/database.types.ts
- * Hand-authored here to match the migration in supabase/migrations/001_initial_schema.sql
+ * Supabase database types (hand-authored to mirror supabase/migrations/*).
+ * Legacy AUCA enums remain for backwards compatibility with 001–005 migrations;
+ * new catalog data uses `category`, `campus_tag` (optional) and `instructor_name`.
  */
 
 export type Json =
@@ -12,6 +12,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
+/** Legacy enum kept because 001_initial_schema.sql creates this column as NOT NULL. */
 export type FacultyType =
   | "Software Engineering"
   | "Networking"
@@ -21,7 +22,9 @@ export type FacultyType =
   | "Nursing"
   | "Education";
 
+/** Legacy enum kept because 001_initial_schema.sql creates this column as NOT NULL. */
 export type CampusType = "masoro" | "gishushu";
+export type CategoryType = "academics" | "sports" | "entertainment" | "other_skills";
 export type UserRole = "student" | "tutor";
 export type TierType = "recorded" | "online" | "campus" | "custom_location";
 export type BookingStatus = "pending" | "upcoming" | "completed" | "cancelled";
@@ -38,6 +41,10 @@ export interface Database {
           campus: CampusType;
           role: UserRole;
           avatar_url: string | null;
+          headline: string | null;
+          bio: string | null;
+          category: CategoryType | null;
+          campus_tag: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -49,6 +56,10 @@ export interface Database {
           campus?: CampusType;
           role?: UserRole;
           avatar_url?: string | null;
+          headline?: string | null;
+          bio?: string | null;
+          category?: CategoryType | null;
+          campus_tag?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -59,6 +70,10 @@ export interface Database {
           campus?: CampusType;
           role?: UserRole;
           avatar_url?: string | null;
+          headline?: string | null;
+          bio?: string | null;
+          category?: CategoryType | null;
+          campus_tag?: string | null;
           updated_at?: string;
         };
       };
@@ -69,6 +84,9 @@ export interface Database {
           course_code: string;
           faculty: FacultyType;
           campus: string;
+          category: CategoryType;
+          campus_tag: string | null;
+          instructor_name: string | null;
           description: string;
           video_url: string;
           thumbnail_url: string | null;
@@ -88,9 +106,12 @@ export interface Database {
         Insert: {
           id?: string;
           title: string;
-          course_code: string;
-          faculty: FacultyType;
+          course_code?: string;
+          faculty?: FacultyType;
           campus?: string;
+          category?: CategoryType;
+          campus_tag?: string | null;
+          instructor_name?: string | null;
           description?: string;
           video_url?: string;
           thumbnail_url?: string | null;
@@ -112,6 +133,9 @@ export interface Database {
           course_code?: string;
           faculty?: FacultyType;
           campus?: string;
+          category?: CategoryType;
+          campus_tag?: string | null;
+          instructor_name?: string | null;
           description?: string;
           video_url?: string;
           thumbnail_url?: string | null;
@@ -222,6 +246,37 @@ export interface Database {
         };
         Update: Record<string, never>;
       };
+      platform_ledger: {
+        Row: {
+          id: string;
+          booking_id: string | null;
+          lesson_id: string | null;
+          student_id: string | null;
+          tutor_id: string | null;
+          faculty: string;
+          category: string | null;
+          tier_type: string;
+          gross_amount: number;
+          tutor_payout: number;
+          platform_fee: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id?: string | null;
+          lesson_id?: string | null;
+          student_id?: string | null;
+          tutor_id?: string | null;
+          faculty?: string;
+          category?: string | null;
+          tier_type: string;
+          gross_amount: number;
+          tutor_payout: number;
+          platform_fee: number;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -231,6 +286,7 @@ export interface Database {
       tier_type: TierType;
       booking_status: BookingStatus;
       faculty_type: FacultyType;
+      category_type: CategoryType;
     };
   };
 }

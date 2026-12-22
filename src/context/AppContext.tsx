@@ -1,39 +1,46 @@
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect } from "react";
-import { getSupabaseClient } from "@/lib/supabase";
-import { getProfile } from "@/lib/db";
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from "react";
+import { getOptionalSupabaseClient, hasSupabaseConfig } from "@/lib/supabase";
+import { getProfile, getLessons } from "@/lib/db";
+import { initialsFromName, ADMIN_INSTRUCTOR } from "@/lib/instructors";
+import {
+  TIER_PRICES,
+  normalizeCategory,
+  resolveTier,
+  tutorCut,
+  platformCut,
+  type CategoryId,
+  type TierId,
+} from "@/lib/platform";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type Campus = "masoro" | "gishushu" | "both";
-export type Tier = "recorded" | "online" | "campus" | "custom";
-export type Faculty =
-  | "Software Engineering"
-  | "Networking"
-  | "Information Management"
-  | "Business"
-  | "Theology"
-  | "Nursing"
-  | "Education";
+export type Tier = TierId;
+export type Category = CategoryId;
+export type LessonsStatus = "idle" | "loading" | "loaded" | "error" | "no-supabase";
 
 export interface AppLesson {
   id: string;
-  courseCode: string;
-  courseCodeColor: "primary" | "secondary";
-  faculty: string;
-  facultyKey: Faculty;
   title: string;
+  courseCode: string;
+  category: CategoryId;
+  campusTag: string | null;       // optional beta metadata (e.g. "AUCA Masoro")
   description: string;
   duration: string;
   thumbnail: string;
   thumbnailAlt: string;
+  videoUrl: string;
+  instructorId: string | null;
+  instructorName: string;
+  instructorTitle: string;
+  instructorAvatarUrl: string | null;
   tutorId: string;
-  basePrice: 1000;
-  tiers: { recorded: 1000; online: 2000; campus: 3000; custom: 5000 };
+  basePrice: number;
+  tiers: typeof TIER_PRICES;
   rating: number;
   reviewCount: number;
-  campus: Campus;
+  campus: string | null;          // kept as alias for campusTag
   tags: string[];
   instructor: {
     initials: string;
@@ -41,21 +48,17 @@ export interface AppLesson {
     title: string;
     color?: "primary" | "secondary";
   };
-  assets: Array<{
-    icon: string;
-    label: string;
-    color?: "primary" | "secondary" | "tertiary";
-  }>;
+  assets: Array<{ icon: string; label: string; color?: "primary" | "secondary" | "tertiary" }>;
 }
 
 export interface User {
   id: string;
   name: string;
   initials: string;
-  studentId: string;         // e.g. "28318"
   email: string;
-  faculty: Faculty;
-  campus: Exclude<Campus, "both">;   // students pick one campus
+  role: "student" | "tutor";
+  isAdmin: boolean;
+  campusTag?: string | null;      // optional beta metadata
   isOnboarded: boolean;
 }
 
@@ -63,7 +66,7 @@ export interface Purchase {
   id: string;
   userId: string;
   lessonId: string;
-  tier: Tier;
+  tier: TierId;
   pricePaid: number;
   purchasedAt: string;
   status: "active" | "completed";
@@ -83,7 +86,7 @@ export interface Booking {
   id: string;
   userId: string;
   lessonId: string;
-  tier: Tier;
+  tier: TierId;
   scheduledDate: string;
   scheduledTime: string;
   location: string;
@@ -94,11 +97,12 @@ export interface CreatorLesson {
   id: string;
   title: string;
   courseCode: string;
-  faculty: string;
-  campus: Campus;
+  category: CategoryId;
+  campusTag: string | null;
+  instructorName: string;
   videoUrl: string;
   description: string;
-  tiers: Tier[];
+  tiers: TierId[];
   uploadedAt: string;
   tutorId: string;
 }
@@ -107,8 +111,10 @@ export interface CreatorLesson {
 
 interface AppState {
   lessons: AppLesson[];
+  lessonsStatus: LessonsStatus;
+  lessonsError: string | null;
   currentUser: User;
-  supabaseUserId: string | null;   // set once Supabase session resolves
+  supabaseUserId: string | null;
   purchases: Purchase[];
   walletTransactions: WalletTransaction[];
   bookings: Booking[];
@@ -122,45 +128,44 @@ type Action =
       type: "PURCHASE_LESSON";
       payload: {
         lessonId: string;
-        tier: Tier;
+        tier: TierId;
         pricePaid: number;
         bookingDetails?: { scheduledDate: string; scheduledTime: string; location: string };
       };
     }
   | { type: "MARK_BOOKING_COMPLETED"; payload: { bookingId: string } }
   | { type: "UPLOAD_LESSON"; payload: Omit<CreatorLesson, "id" | "uploadedAt"> }
-  | {
-      type: "COMPLETE_ONBOARDING";
-      payload: {
-        name: string;
-        studentId: string;
-        faculty: Faculty;
-        campus: Exclude<Campus, "both">;
-      };
-    }
+  | { type: "SET_LESSONS"; payload: { lessons: AppLesson[]; status: LessonsStatus; error: string | null } }
   | {
       type: "SET_SUPABASE_USER";
-      payload: { userId: string; name: string; studentId: string; faculty: Faculty; campus: Exclude<Campus, "both">; role: "student" | "tutor" };
+      payload: {
+        userId: string;
+        name: string;
+        email: string;
+        role: "student" | "tutor";
+        campusTag?: string | null;
+        isAdmin: boolean;
+      };
     }
   | { type: "HYDRATE"; payload: Partial<AppState> };
 
-// ─── Clean initial state — no mock data, everything comes from Supabase ──────
-
-import { appLessons } from "@/lib/data";
+// ─── Clean initial state — no mock data ───────────────────────────────────────
 
 const SEED_USER: User = {
   id: "",
   name: "",
   initials: "",
-  studentId: "",
   email: "",
-  faculty: "Software Engineering",
-  campus: "masoro",
+  role: "student",
+  isAdmin: false,
+  campusTag: null,
   isOnboarded: false,
 };
 
 const INITIAL_STATE: AppState = {
-  lessons: appLessons,          // empty [] — populated by useLessons() from Supabase
+  lessons: [],
+  lessonsStatus: hasSupabaseConfig() ? "loading" : "no-supabase",
+  lessonsError: null,
   currentUser: SEED_USER,
   supabaseUserId: null,
   purchases: [],
@@ -173,13 +178,18 @@ const INITIAL_STATE: AppState = {
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case "HYDRATE": {
+      // Never restore legacy lesson arrays from localStorage; lessons come from Supabase.
+      const { lessons: _ignored, lessonsStatus: _status, lessonsError: _err, ...rest } = action.payload;
+      void _ignored; void _status; void _err;
+      return { ...state, ...rest };
+    }
 
-    case "HYDRATE":
-      return { ...state, ...action.payload, lessons: appLessons };
+    case "SET_LESSONS":
+      return { ...state, lessons: action.payload.lessons, lessonsStatus: action.payload.status, lessonsError: action.payload.error };
 
     case "SET_SUPABASE_USER": {
-      const { userId, name, studentId, faculty, campus, role } = action.payload;
-      const initials = name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").slice(0, 2).join("");
+      const { userId, name, email, role, campusTag, isAdmin } = action.payload;
       return {
         ...state,
         supabaseUserId: userId,
@@ -187,29 +197,11 @@ function reducer(state: AppState, action: Action): AppState {
           ...state.currentUser,
           id: userId,
           name,
-          initials,
-          studentId,
-          faculty,
-          campus,
-          email: `${studentId}@auca.ac.rw`,
-          isOnboarded: true,
-        },
-      };
-    }
-
-    case "COMPLETE_ONBOARDING": {
-      const { name, studentId, faculty, campus } = action.payload;
-      const initials = name.trim().split(/\s+/).map((w) => w[0].toUpperCase()).slice(0, 2).join("");
-      return {
-        ...state,
-        currentUser: {
-          ...state.currentUser,
-          name,
-          initials,
-          studentId,
-          faculty,
-          campus,
-          email: `${studentId}@auca.ac.rw`,
+          initials: initialsFromName(name),
+          email,
+          role,
+          campusTag: campusTag ?? null,
+          isAdmin,
           isOnboarded: true,
         },
       };
@@ -218,7 +210,7 @@ function reducer(state: AppState, action: Action): AppState {
     case "PURCHASE_LESSON": {
       const { lessonId, tier, pricePaid, bookingDetails } = action.payload;
       const lesson = state.lessons.find((l) => l.id === lessonId);
-      const tutorId = lesson?.tutorId ?? "tutor-001";
+      const tutorId = lesson?.tutorId ?? ADMIN_INSTRUCTOR.id;
 
       const purchase: Purchase = {
         id: `pur-${Date.now()}`,
@@ -235,8 +227,8 @@ function reducer(state: AppState, action: Action): AppState {
         lessonId,
         tutorId,
         totalAmount: pricePaid,
-        tutorCut: Math.round(pricePaid * 0.8),
-        platformCut: Math.round(pricePaid * 0.2),
+        tutorCut: tutorCut(pricePaid),
+        platformCut: platformCut(pricePaid),
         createdAt: new Date().toISOString(),
       };
 
@@ -289,20 +281,81 @@ function reducer(state: AppState, action: Action): AppState {
 // ─── Context value ────────────────────────────────────────────────────────────
 
 interface AppContextValue extends AppState {
-  purchaseLesson: (lessonId: string, tier: Tier, pricePaid: number, bookingDetails?: { scheduledDate: string; scheduledTime: string; location: string }) => void;
+  purchaseLesson: (
+    lessonId: string,
+    tier: TierId,
+    pricePaid: number,
+    bookingDetails?: { scheduledDate: string; scheduledTime: string; location: string }
+  ) => void;
   markBookingCompleted: (bookingId: string) => void;
   uploadLesson: (lesson: Omit<CreatorLesson, "id" | "uploadedAt">) => void;
-  completeOnboarding: (data: { name: string; studentId: string; faculty: Faculty; campus: Exclude<Campus, "both"> }) => void;
+  refreshLessons: () => Promise<void>;
   getTutorWalletBalance: (tutorId: string) => number;
   getPlatformRevenue: () => number;
 }
+
 const AppContext = createContext<AppContextValue | null>(null);
-const LS_KEY = "amanota-state-v3";   // v3: cleared all mock seed data
+const LS_KEY = "amanota-state-v4";
 
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
 
-  // Hydrate from localStorage on mount
+  const loadLessons = useCallback(async () => {
+    const sb = getOptionalSupabaseClient();
+    if (!sb) {
+      dispatch({ type: "SET_LESSONS", payload: { lessons: [], status: "no-supabase", error: null } });
+      return;
+    }
+    try {
+      const rows = await getLessons(sb);
+      const lessons: AppLesson[] = rows.map((row) => {
+        const name = row.instructor_name || row.profiles?.full_name || ADMIN_INSTRUCTOR.name;
+        const category = normalizeCategory(row.category);
+        const campusTag = row.campus_tag || null;
+        return {
+          id: row.id,
+          title: row.title,
+          courseCode: row.course_code || "",
+          category,
+          campusTag,
+          campus: campusTag,
+          description: row.description ?? "",
+          duration: row.duration ?? "",
+          thumbnail: row.thumbnail_url ?? "",
+          thumbnailAlt: row.title,
+          videoUrl: row.video_url ?? "",
+          instructorId: row.creator_id ?? null,
+          instructorName: name,
+          instructorTitle: row.profiles?.headline || (row.creator_id ? "AMANOTA Instructor" : "AMANOTA Creator"),
+          instructorAvatarUrl: row.profiles?.avatar_url ?? null,
+          tutorId: row.creator_id ?? ADMIN_INSTRUCTOR.id,
+          basePrice: TIER_PRICES.recorded,
+          tiers: TIER_PRICES,
+          rating: Number(row.rating ?? 0),
+          reviewCount: Number(row.review_count ?? 0),
+          tags: row.tags ?? [],
+          instructor: {
+            initials: initialsFromName(name),
+            name,
+            title: row.profiles?.headline || "AMANOTA Instructor",
+            color: "primary",
+          },
+          assets: [],
+        };
+      });
+      dispatch({ type: "SET_LESSONS", payload: { lessons, status: "loaded", error: null } });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not load lessons";
+      dispatch({ type: "SET_LESSONS", payload: { lessons: [], status: "error", error: message } });
+    }
+  }, []);
+
+  // Load published lessons once from Supabase (async callback only — no sync setState).
+  useEffect(() => {
+    void loadLessons();
+  }, [loadLessons]);
+
+  // Hydrate local offline state from localStorage on mount.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(LS_KEY);
@@ -313,57 +366,60 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     } catch { /* ignore */ }
   }, []);
 
-  // Listen for Supabase auth session and sync profile into context
+  // Listen for Supabase auth session and sync profile into context.
   useEffect(() => {
-    const sb = getSupabaseClient();
+    const sb = getOptionalSupabaseClient();
+    if (!sb) return;
 
     const syncSession = async (userId: string) => {
       try {
-        const profile = await getProfile(sb, userId);
+        const [profile, { data: { user } }] = await Promise.all([
+          getProfile(sb, userId),
+          sb.auth.getUser(),
+        ]);
+        const email = user?.email ?? "";
         dispatch({
           type: "SET_SUPABASE_USER",
           payload: {
             userId,
-            name:      profile.full_name ?? "",
-            studentId: profile.student_id ?? "",
-            faculty:   (profile.faculty as Faculty) ?? "Software Engineering",
-            campus:    (profile.campus as Exclude<Campus, "both">) ?? "masoro",
-            role:      profile.role ?? "student",
+            name: profile.full_name || email.split("@")[0] || "Member",
+            email,
+            role: profile.role ?? "student",
+            campusTag: profile.campus_tag ?? null,
+            isAdmin: email.toLowerCase() === (process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "benjaminnshimiye633@gmail.com").toLowerCase(),
           },
         });
       } catch { /* profile not yet created — onboarding will handle it */ }
     };
 
-    // Check existing session on mount
-    sb.auth.getSession().then(({ data }) => {
-      if (data.session?.user) syncSession(data.session.user.id);
+    void sb.auth.getSession().then(({ data }) => {
+      if (data.session?.user) return syncSession(data.session.user.id);
     });
 
-    // Subscribe to auth state changes
     const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) syncSession(session.user.id);
+      if (session?.user) void syncSession(session.user.id);
     });
 
     return () => subscription.unsubscribe();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Persist on every change
+  // Persist local fallback state (purchases/bookings/creatorLessons) on change.
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-    catch { /* ignore */ }
+    try {
+      const { lessons: _l, lessonsStatus: _s, lessonsError: _e, ...persisted } = state;
+      void _l; void _s; void _e;
+      localStorage.setItem(LS_KEY, JSON.stringify(persisted));
+    } catch { /* ignore */ }
   }, [state]);
 
   const purchaseLesson: AppContextValue["purchaseLesson"] = (lessonId, tier, pricePaid, bookingDetails) =>
-    dispatch({ type: "PURCHASE_LESSON", payload: { lessonId, tier, pricePaid, bookingDetails } });
+    dispatch({ type: "PURCHASE_LESSON", payload: { lessonId, tier: resolveTier(tier), pricePaid, bookingDetails } });
 
   const markBookingCompleted = (bookingId: string) =>
     dispatch({ type: "MARK_BOOKING_COMPLETED", payload: { bookingId } });
 
   const uploadLesson = (lesson: Omit<CreatorLesson, "id" | "uploadedAt">) =>
     dispatch({ type: "UPLOAD_LESSON", payload: lesson });
-
-  const completeOnboarding: AppContextValue["completeOnboarding"] = (data) =>
-    dispatch({ type: "COMPLETE_ONBOARDING", payload: data });
 
   const getTutorWalletBalance = (tutorId: string) =>
     state.walletTransactions.filter((t) => t.tutorId === tutorId).reduce((s, t) => s + t.tutorCut, 0);
@@ -372,7 +428,15 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     state.walletTransactions.reduce((s, t) => s + t.platformCut, 0);
 
   return (
-    <AppContext.Provider value={{ ...state, purchaseLesson, markBookingCompleted, uploadLesson, completeOnboarding, getTutorWalletBalance, getPlatformRevenue }}>
+    <AppContext.Provider value={{
+      ...state,
+      purchaseLesson,
+      markBookingCompleted,
+      uploadLesson,
+      refreshLessons: loadLessons,
+      getTutorWalletBalance,
+      getPlatformRevenue,
+    }}>
       {children}
     </AppContext.Provider>
   );

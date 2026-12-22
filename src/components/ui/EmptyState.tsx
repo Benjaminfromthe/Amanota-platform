@@ -1,19 +1,16 @@
 import React from "react";
 import Link from "next/link";
-import { GraduationCap, BookOpen, ArrowRight, Wifi, AlertCircle } from "lucide-react";
+import { PlayCircle, BookOpen, ArrowRight, Wifi, AlertCircle } from "lucide-react";
+import { LEARNING_MODES } from "@/lib/platform";
 
 interface EmptyLessonsProps {
   noSupabase?: boolean;
-  hasError?:   boolean;
-  errorMsg?:   string | null;
+  hasError?: boolean;
+  errorMsg?: string | null;
 }
 
 /**
  * EmptyState shown on the Explore feed when there are 0 published lessons.
- * Three variants:
- *  1. Default  — no lessons yet, invite tutor sign-up
- *  2. noSupabase — Supabase not configured (dev mode without .env.local)
- *  3. hasError — network/DB error
  */
 export default function EmptyLessonsState({ noSupabase, hasError, errorMsg }: EmptyLessonsProps) {
   if (hasError) {
@@ -46,28 +43,23 @@ export default function EmptyLessonsState({ noSupabase, hasError, errorMsg }: Em
           Database not connected
         </h3>
         <p style={{ fontFamily: "var(--font-body)", fontSize: "0.9rem", color: "var(--color-on-surface-variant)", maxWidth: "30rem", lineHeight: 1.65, margin: 0 }}>
-          Add your <code style={{ backgroundColor: "var(--color-surface-container)", padding: "0.125rem 0.375rem", borderRadius: "0.25rem", fontFamily: "monospace", fontSize: "0.85em" }}>NEXT_PUBLIC_SUPABASE_URL</code> and <code style={{ backgroundColor: "var(--color-surface-container)", padding: "0.125rem 0.375rem", borderRadius: "0.25rem", fontFamily: "monospace", fontSize: "0.85em" }}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to <code style={{ backgroundColor: "var(--color-surface-container)", padding: "0.125rem 0.375rem", borderRadius: "0.25rem", fontFamily: "monospace", fontSize: "0.85em" }}>.env.local</code> to load real lessons.
+          Add <code style={{ backgroundColor: "var(--color-surface-container)", padding: "0.125rem 0.375rem", borderRadius: "0.25rem", fontFamily: "monospace", fontSize: "0.85em" }}>NEXT_PUBLIC_SUPABASE_URL</code> and <code style={{ backgroundColor: "var(--color-surface-container)", padding: "0.125rem 0.375rem", borderRadius: "0.25rem", fontFamily: "monospace", fontSize: "0.85em" }}>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to <code style={{ backgroundColor: "var(--color-surface-container)", padding: "0.125rem 0.375rem", borderRadius: "0.25rem", fontFamily: "monospace", fontSize: "0.85em" }}>.env.local</code> to load real lessons.
         </p>
       </div>
     );
   }
 
-  // Default: platform is live but no lessons uploaded yet
+  // Default: platform is live but no lessons published yet
   return (
     <div style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "5rem 2rem", textAlign: "center" }}>
-
-      {/* Illustration */}
       <div style={{ position: "relative", marginBottom: "2rem" }}>
-        {/* Outer ring */}
         <div style={{ width: "120px", height: "120px", borderRadius: "50%", border: "2px dashed var(--color-outline-variant)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          {/* Inner circle */}
           <div style={{ width: "80px", height: "80px", borderRadius: "50%", background: "linear-gradient(135deg, var(--color-primary-fixed) 0%, rgba(226,223,255,0.4) 100%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <BookOpen size={36} color="var(--color-primary)" />
           </div>
         </div>
-        {/* Floating AUCA badge */}
         <div style={{ position: "absolute", bottom: "-4px", right: "-4px", width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "var(--color-secondary)", border: "3px solid white", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <GraduationCap size={16} color="white" />
+          <PlayCircle size={16} color="white" />
         </div>
       </div>
 
@@ -75,38 +67,29 @@ export default function EmptyLessonsState({ noSupabase, hasError, errorMsg }: Em
         No lessons published yet
       </h2>
       <p style={{ fontFamily: "var(--font-body)", fontSize: "1rem", color: "var(--color-on-surface-variant)", maxWidth: "30rem", lineHeight: 1.7, margin: "0 0 0.5rem" }}>
-        Be the first AUCA student to share your knowledge with Masoro &amp; Gishushu campuses.
+        Publish the first video lesson or offer a live or in-person session on AMANOTA.
       </p>
       <p style={{ fontFamily: "var(--font-body)", fontSize: "0.875rem", color: "var(--color-on-surface-variant)", maxWidth: "26rem", lineHeight: 1.65, margin: "0 0 2rem", opacity: 0.75 }}>
-        Upload a recorded lecture, offer live tutoring sessions, or host in-person study groups — earn 80% of every booking through AMANOTA&apos;s escrow system.
+        Share what you know across academics, sports, entertainment, or any other skill and keep 80% of every booking.
       </p>
 
-      {/* CTAs */}
       <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
         <Link href="/creator"
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem 1.75rem", borderRadius: "0.75rem", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontSize: "0.9375rem", fontWeight: 700, textDecoration: "none", boxShadow: "0 4px 16px rgba(53,37,205,0.25)", transition: "transform 0.15s" }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.transform = "translateY(-1px)"; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.transform = "translateY(0)"; }}
+          style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem 1.75rem", borderRadius: "0.75rem", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontSize: "0.9375rem", fontWeight: 700, textDecoration: "none", boxShadow: "0 4px 16px rgba(53,37,205,0.25)" }}
         >
           Go to Creator Studio <ArrowRight size={16} />
         </Link>
         <Link href="/signup"
           style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem 1.5rem", borderRadius: "0.75rem", border: "1.5px solid var(--color-outline-variant)", backgroundColor: "white", color: "var(--color-on-surface)", fontFamily: "var(--font-label)", fontSize: "0.9375rem", fontWeight: 600, textDecoration: "none" }}>
-          Create AUCA Account
+          Create an Account
         </Link>
       </div>
 
-      {/* Stats strip */}
       <div style={{ display: "flex", gap: "2rem", marginTop: "3rem", paddingTop: "1.5rem", borderTop: "1px solid var(--color-outline-variant)", flexWrap: "wrap", justifyContent: "center" }}>
-        {[
-          { label: "Recorded Lesson", price: "1,000 RWF" },
-          { label: "Online Live 1-on-1", price: "2,000 RWF" },
-          { label: "AUCA Campus Session", price: "3,000 RWF" },
-          { label: "Custom Location", price: "5,000 RWF" },
-        ].map((tier) => (
-          <div key={tier.label} style={{ textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-label)", fontSize: "0.875rem", fontWeight: 700, color: "var(--color-primary)", margin: "0 0 0.125rem" }}>{tier.price}</p>
-            <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)", margin: 0 }}>{tier.label}</p>
+        {LEARNING_MODES.map((mode) => (
+          <div key={mode.id} style={{ textAlign: "center" }}>
+            <p style={{ fontFamily: "var(--font-label)", fontSize: "0.875rem", fontWeight: 700, color: "var(--color-primary)", margin: "0 0 0.125rem" }}>{mode.priceRwf.toLocaleString("en-US")} RWF</p>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)", margin: 0 }}>{mode.label}</p>
           </div>
         ))}
       </div>

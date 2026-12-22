@@ -2,17 +2,29 @@
  * GET /api/admin/ledger
  *
  * Server-side route — calls the get_ledger_summary() Postgres RPC
- * using the service-role key so it can bypass RLS on platform_ledger.
- *
- * In production, add your own admin auth check here before returning data.
+ * using the service-role key to bypass RLS on platform_ledger.
+ * Restricted to the platform admin/creator email.
  */
 
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { isAdminEmail } from "@/lib/platform";
 
 export async function GET() {
   try {
-    // Use service-role key to bypass RLS on platform_ledger
+    const cookieStore = await cookies();
+    const authClient = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
+    );
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !isAdminEmail(user?.email)) {
+      return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+    }
+
     const sb = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -20,16 +32,12 @@ export async function GET() {
     );
 
     const { data, error } = await sb.rpc("get_ledger_summary");
-
     if (error) {
       console.error("[admin/ledger] RPC error:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // data is JSON from the RPC
-    const parsed = typeof data === "string" ? JSON.parse(data) : data;
-    return NextResponse.json(parsed);
-
+    return NextResponse.json(typeof data === "string" ? JSON.parse(data) : data);
   } catch (err) {
     console.error("[admin/ledger] Unexpected:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

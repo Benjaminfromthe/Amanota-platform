@@ -4,30 +4,21 @@
  * useAuthGuard
  * Call at the top of any protected page/component.
  * If the user is not authenticated, redirects to /login?return=<current path>.
- *
- * Usage:
- *   const { ready } = useAuthGuard();
- *   if (!ready) return null; // or a loading spinner
  */
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
 export function useAuthGuard() {
   const { isLoggedIn, loading } = useAuth();
-  const router                  = useRouter();
-  const pathname                = usePathname();
-  const [ready, setReady]       = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (loading) return;              // still restoring session — wait
-    if (!isLoggedIn) {
-      router.replace(`/login?return=${encodeURIComponent(pathname)}`);
-    } else {
-      setReady(true);
-    }
+    if (loading || isLoggedIn) return;
+    router.replace(`/login?return=${encodeURIComponent(pathname)}`);
   }, [loading, isLoggedIn, router, pathname]);
 
-  return { ready, loading };
+  return { ready: !loading && isLoggedIn, loading };
 }

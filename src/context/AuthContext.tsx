@@ -2,68 +2,61 @@
 
 /**
  * AuthContext
- * Single source of truth for authentication across the entire AMANOTA platform.
- *
- * - Uses Supabase Auth (email + password)
- * - Persists session via Supabase's built-in localStorage strategy
- * - Syncs user profile from the `profiles` table on sign-in
- * - Exposes signUp, signIn, signOut, updateProfile helpers
+ * Single source of truth for authentication across AMANOTA.
+ * Uses Supabase Auth (email + password) and syncs the `profiles` table.
+ * Role values remain 'student' | 'tutor' to match the existing DB enum,
+ * while the UI presents them as Learner / Instructor.
  */
 
 import React, {
   createContext, useContext, useEffect, useState, useCallback,
 } from "react";
-import { getSupabaseClient } from "@/lib/supabase";
+import { getOptionalSupabaseClient } from "@/lib/supabase";
 import type { User, Session } from "@supabase/supabase-js";
+import type { CategoryId } from "@/lib/platform";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type UserRole   = "student" | "tutor";
-export type UserCampus = "masoro"  | "gishushu";
-export type UserFaculty =
-  | "Software Engineering" | "Networking" | "Information Management"
-  | "Business" | "Theology" | "Nursing" | "Education";
+export type UserRole = "student" | "tutor";
 
 export interface UserProfile {
-  id:         string;
-  email:      string;
-  full_name:  string;
-  student_id: string;
-  faculty:    UserFaculty;
-  campus:     UserCampus;
-  role:       UserRole;
-  bio?:       string;
-  expertise_tags?: string[];
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  headline?: string | null;
+  bio?: string | null;
+  category?: CategoryId | null;
+  campus_tag?: string | null;      // optional beta metadata
   avatar_url?: string | null;
-  created_at: string;
+  created_at?: string;
 }
 
 export interface SignUpData {
-  email:      string;
-  password:   string;
-  full_name:  string;
-  student_id: string;
-  faculty:    UserFaculty;
-  campus:     UserCampus;
-  role:       UserRole;
-  bio?:       string;
-  expertise_tags?: string[];
+  email: string;
+  password: string;
+  full_name: string;
+  role: UserRole;
+  headline?: string;
+  bio?: string;
+  category?: CategoryId;
+  campus_tag?: string | null;      // optional beta metadata
 }
 
 export interface SignInData {
-  email:    string;
+  email: string;
   password: string;
 }
 
 interface AuthContextValue {
-  user:        User | null;
-  profile:     UserProfile | null;
-  session:     Session | null;
-  loading:     boolean;          // true while session is being restored
-  isLoggedIn:  boolean;
-  signUp:      (data: SignUpData) => Promise<{ error: string | null }>;
-  signIn:      (data: SignInData) => Promise<{ error: string | null }>;
-  signOut:     () => Promise<void>;
+  user: User | null;
+  profile: UserProfile | null;
+  session: Session | null;
+  loading: boolean;
+  isLoggedIn: boolean;
+  signUp: (data: SignUpData) => Promise<{ error: string | null }>;
+  signIn: (data: SignInData) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<{ error: string | null }>;
   refreshProfile: () => Promise<void>;
 }
@@ -75,15 +68,15 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const sb = getSupabaseClient();
+  const sb = getOptionalSupabaseClient();
 
-  const [user,    setUser]    = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(sb));
 
-  // ── Fetch profile from Supabase profiles table ──────────────────────────
   const fetchProfile = useCallback(async (userId: string): Promise<UserProfile | null> => {
+    if (!sb) return null;
     try {
       const { data, error } = await sb
         .from("profiles")
@@ -91,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .eq("id", userId)
         .single();
       if (error || !data) return null;
-      return data as UserProfile;
+      return { ...(data as UserProfile), email: (await sb.auth.getUser()).data.user?.email ?? "" };
     } catch {
       return null;
     }
@@ -105,8 +98,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Bootstrap session on mount ───────────────────────────────────────────
   useEffect(() => {
-    // getSession() reads from localStorage automatically via Supabase SSR
-    sb.auth.getSession().then(async ({ data }) => {
+    if (!sb) return;
+    void sb.auth.getSession().then(async ({ data }) => {
       if (data.session) {
         setSession(data.session);
         setUser(data.session.user);
@@ -116,7 +109,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     });
 
-    // Listen for auth state changes (login, logout, token refresh)
     const { data: { subscription } } = sb.auth.onAuthStateChange(async (event, s) => {
       setSession(s);
       setUser(s?.user ?? null);
@@ -130,36 +122,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => subscription.unsubscribe();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sb, fetchProfile]);
 
   // ── signUp ───────────────────────────────────────────────────────────────
   const signUp = async (data: SignUpData): Promise<{ error: string | null }> => {
-    const { email, password, full_name, student_id, faculty, campus, role, bio, expertise_tags } = data;
+    if (!sb) return { error: "Database is not configured. Add your Supabase credentials to .env.local." };
+    const { email, password, full_name, role, headline, bio, category, campus_tag } = data;
 
     const { data: authData, error: authError } = await sb.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name, student_id, faculty, campus, role, bio: bio ?? "", expertise_tags: expertise_tags ?? [] },
+        data: { full_name, role, headline: headline ?? "", bio: bio ?? "", category: category ?? null, campus_tag: campus_tag ?? null },
       },
     });
 
     if (authError) return { error: authError.message };
 
-    // If email confirmation is disabled, upsert profile immediately
-    if (authData.user && !authData.user.email_confirmed_at) {
-      // Profile is created by the DB trigger — but we upsert to ensure fresh data
-    }
+    // The handle_new_user trigger creates the profile; upsert to ensure fresh metadata.
     if (authData.user) {
-      // Allow trigger to run first, then upsert with explicit data
       await sb.from("profiles").upsert({
         id: authData.user.id,
-        email,
         full_name,
-        student_id,
-        faculty,
-        campus,
         role,
+        headline: headline || null,
+        bio: bio || null,
+        category: category ?? null,
+        campus_tag: campus_tag || null,
       }, { onConflict: "id" });
     }
 
@@ -168,13 +157,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── signIn ───────────────────────────────────────────────────────────────
   const signIn = async ({ email, password }: SignInData): Promise<{ error: string | null }> => {
+    if (!sb) return { error: "Database is not configured." };
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
-    return { error: null };
+    return error ? { error: error.message } : { error: null };
   };
 
   // ── signOut ──────────────────────────────────────────────────────────────
   const signOut = async () => {
+    if (!sb) return;
     await sb.auth.signOut();
     setUser(null);
     setSession(null);
@@ -183,7 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── updateProfile ────────────────────────────────────────────────────────
   const updateProfile = async (data: Partial<UserProfile>): Promise<{ error: string | null }> => {
-    if (!user) return { error: "Not authenticated" };
+    if (!sb || !user) return { error: "Not authenticated" };
     const { error } = await sb.from("profiles").update(data).eq("id", user.id);
     if (error) return { error: error.message };
     await refreshProfile();
@@ -212,21 +202,15 @@ export function useAuth() {
 // ─── Validation helpers ───────────────────────────────────────────────────────
 
 export function validateEmail(email: string): string | null {
-  if (!email.trim())          return "Email is required.";
-  if (!email.includes("@"))   return "Enter a valid email address.";
+  if (!email.trim()) return "Email is required.";
+  if (!email.includes("@")) return "Enter a valid email address.";
   return null;
 }
 
 export function validatePassword(pw: string): string | null {
-  if (!pw)          return "Password is required.";
+  if (!pw) return "Password is required.";
   if (pw.length < 8) return "Password must be at least 8 characters.";
   if (!/[A-Z]/.test(pw)) return "Include at least one uppercase letter.";
   if (!/[0-9]/.test(pw)) return "Include at least one number.";
-  return null;
-}
-
-export function validateStudentId(id: string): string | null {
-  if (!id.trim())              return "AUCA Student ID is required.";
-  if (!/^\d{4,6}$/.test(id))  return "Student ID must be 4–6 digits (e.g. 28318).";
   return null;
 }

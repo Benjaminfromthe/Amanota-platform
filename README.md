@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AMANOTA — Learn & teach anything
 
-## Getting Started
+A Next.js learning and tutoring marketplace: browse recorded video lessons and skills, choose an instructor, and watch a lesson or book a live / in-person session.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide icons
+- Supabase Auth + Postgres (RLS, 80/20 commission trigger, `process_purchase` and `get_ledger_summary` RPCs)
+
+## Setup
 
 ```bash
+npm install
+cp .env.local.example .env.local   # fill in NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Apply the SQL migrations in `supabase/migrations/` in order: `001_initial_schema.sql` (or steps 1–4), `run_step5_commission.sql`, then `006_flexible_catalog.sql`. Migration 006 is additive: it introduces broad categories, optional `campus_tag` metadata, and flexible instructor attribution without altering existing enum values or dropping columns.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Optional admin config: `NEXT_PUBLIC_ADMIN_EMAIL` (defaults to the platform creator), `NEXT_PUBLIC_ADMIN_NAME`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Catalog model
 
-## Learn More
+- **Categories:** `academics`, `sports`, `entertainment`, `other_skills`
+- **Campus tag (optional beta metadata):** e.g. `AUCA Masoro`, `AUCA Gishushu` — stored on lessons/profiles as `campus_tag` and offered as an optional browse filter only. Never required.
+- **Instructors:** the platform admin/creator is seeded first; additional tutors can be added manually in Creator Studio ("Add Tutor") and registered tutor profiles (`role = 'tutor'`) are merged into the directory.
+- **Learning modes & prices** (single source of truth: `src/lib/platform.ts`):
 
-To learn more about Next.js, take a look at the following resources:
+| DB `tier_type` | UI label | Price |
+| --- | --- | --- |
+| `recorded` | Recorded / Video Lesson | 1,000 RWF |
+| `online` | Online Live Session | 2,000 RWF |
+| `campus` | Campus / In-Person Session | 3,000 RWF |
+| `custom_location` | Custom Location Meetup | 5,000 RWF |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Every booking runs through `POST /api/purchase` → `process_purchase` RPC → `handle_booking_commission` trigger, which splits 80% to the instructor wallet and 20% to the platform and writes `wallet_transactions` + `platform_ledger` atomically. `/api/admin/ledger` is restricted to the configured admin email.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Routes
 
-## Deploy on Vercel
+`/` Explore · `/lesson/[id]` Watch or book · `/my-learning` Unlocked lessons & sessions · `/creator` Publish lessons, manage tutors, wallet · `/login` · `/signup` · `/admin` · `/admin/ledger`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Checks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
