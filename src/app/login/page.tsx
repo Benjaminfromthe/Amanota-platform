@@ -110,7 +110,7 @@ function LoginForm() {
               <div>
                 <Label text="Password" />
                 <div style={{ position: "relative" }}>
-                  <input type={showPw ? "text" : "password"} value={password} autoComplete="current-password"
+                  <input type={showPw ? "text" : "password"} value={password} autoComplete="current-password" suppressHydrationWarning
                     onChange={(e) => { setPassword(e.target.value); setError(""); }}
                     placeholder="Your password"
                     style={{ ...inp, paddingRight: "2.75rem" }}

@@ -205,7 +205,7 @@ export default function OnboardingModal({ onClose, reason, onSuccess }: Props) {
               </Field>
               <Field label="Password *">
                 <div style={{ position: "relative" }}>
-                  <input type={showPw ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} placeholder="Min 8 chars, 1 uppercase, 1 number" style={{ ...inp, paddingRight: "2.5rem" }} required />
+                  <input type={showPw ? "text" : "password"} value={password} autoComplete="new-password" suppressHydrationWarning onChange={(e) => { setPassword(e.target.value); setError(""); }} placeholder="Min 8 chars, 1 uppercase, 1 number" style={{ ...inp, paddingRight: "2.5rem" }} required />
                   <button type="button" onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: "0.625rem", top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: "var(--color-outline)", display: "flex", alignItems: "center" }}>
                     {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
@@ -257,7 +257,7 @@ export default function OnboardingModal({ onClose, reason, onSuccess }: Props) {
               </Field>
               <Field label="Password">
                 <div style={{ position: "relative" }}>
-                  <input type={showPw ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} placeholder="Your password" style={{ ...inp, paddingRight: "2.5rem" }} required />
+                  <input type={showPw ? "text" : "password"} value={password} autoComplete="current-password" suppressHydrationWarning onChange={(e) => { setPassword(e.target.value); setError(""); }} placeholder="Your password" style={{ ...inp, paddingRight: "2.5rem" }} required />
                   <button type="button" onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: "0.625rem", top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: "var(--color-outline)", display: "flex", alignItems: "center" }}>
                     {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>

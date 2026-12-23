@@ -184,7 +184,7 @@ export default function SignupPage() {
                       <div>
                         <Label text="Password *" />
                         <div style={{ position: "relative" }}>
-                          <input type={showPw ? "text" : "password"} value={password}
+                          <input type={showPw ? "text" : "password"} value={password} autoComplete="new-password" suppressHydrationWarning
                             onChange={(e) => { setPassword(e.target.value); clearErr("password"); }}
                             placeholder="Min 8 chars, 1 uppercase, 1 number"
                             style={{ ...(errs.password ? inpError : inp), paddingRight: "2.75rem" }} />
@@ -199,7 +199,7 @@ export default function SignupPage() {
                       <div>
                         <Label text="Confirm Password *" />
                         <div style={{ position: "relative" }}>
-                          <input type={showPw2 ? "text" : "password"} value={password2}
+                          <input type={showPw2 ? "text" : "password"} value={password2} autoComplete="new-password" suppressHydrationWarning
                             onChange={(e) => { setPassword2(e.target.value); clearErr("password2"); }}
                             placeholder="Repeat your password"
                             style={{ ...(errs.password2 ? inpError : inp), paddingRight: "2.75rem" }} />
