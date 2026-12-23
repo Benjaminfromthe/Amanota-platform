@@ -1,0 +1,841 @@
+"use client";
+
+/**
+ * AuthExperience
+ * Unified split-screen Sign In / Create Account workspace shared by /login and /signup.
+ * Keeps AMANOTA's brand identity and existing Supabase email/password + optional OAuth logic.
+ */
+
+import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  PlayCircle, ArrowLeft, ArrowRight, Mail, Lock, User, Eye, EyeOff,
+  AlertCircle, Loader2, CheckCircle2, ShieldCheck, Scale, Banknote,
+  Monitor, Video, Building2, MapPin, BookOpen, Users, X, ChevronRight,
+} from "lucide-react";
+import {
+  useAuth,
+  validateEmail,
+  validatePassword,
+  type UserRole,
+} from "@/context/AuthContext";
+import {
+  CATEGORIES,
+  LEARNING_MODES,
+  BETA_CAMPUS_TAGS,
+  PLATFORM_NAME,
+  PLATFORM_TAGLINE,
+  formatRwf,
+  type CategoryId,
+  type TierId,
+} from "@/lib/platform";
+
+type AuthMode = "signin" | "signup";
+type FieldErrors = Partial<Record<"name" | "email" | "password", string>>;
+
+interface Props {
+  initialMode: AuthMode;
+  returnUrl: string;
+}
+
+const MODE_ICONS: Record<TierId, React.ReactNode> = {
+  recorded: <Monitor size={20} color="white" />,
+  online: <Video size={20} color="white" />,
+  campus: <Building2 size={20} color="white" />,
+  custom_location: <MapPin size={20} color="white" />,
+};
+
+const INPUT_BASE: React.CSSProperties = {
+  width: "100%",
+  height: "44px",
+  padding: "0 0.875rem 0 2.5rem",
+  borderRadius: "0.5rem",
+  border: "1.5px solid var(--color-outline-variant)",
+  backgroundColor: "white",
+  fontFamily: "var(--font-body)",
+  fontSize: "0.9rem",
+  color: "var(--color-on-surface)",
+  boxSizing: "border-box",
+  transition: "border-color 0.15s, box-shadow 0.15s",
+};
+
+const INPUT_ERROR: React.CSSProperties = {
+  ...INPUT_BASE,
+  borderColor: "var(--color-error)",
+  boxShadow: "0 0 0 3px rgba(186,26,26,0.1)",
+};
+
+const SELECT_BASE: React.CSSProperties = {
+  width: "100%",
+  height: "44px",
+  padding: "0 0.75rem",
+  borderRadius: "0.5rem",
+  border: "1.5px solid var(--color-outline-variant)",
+  backgroundColor: "white",
+  fontFamily: "var(--font-body)",
+  fontSize: "0.875rem",
+  color: "var(--color-on-surface)",
+  boxSizing: "border-box",
+};
+
+function Label({ htmlFor, text }: { htmlFor?: string; text: string }) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      style={{
+        display: "block",
+        fontFamily: "var(--font-label)",
+        fontSize: "0.7rem",
+        fontWeight: 700,
+        color: "var(--color-on-surface-variant)",
+        textTransform: "uppercase",
+        letterSpacing: "0.06em",
+        marginBottom: "0.375rem",
+      }}
+    >
+      {text}
+    </label>
+  );
+}
+
+function FieldError({ msg }: { msg?: string }) {
+  if (!msg) return null;
+  return (
+    <p
+      role="alert"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "0.3125rem",
+        fontFamily: "var(--font-body)",
+        fontSize: "0.775rem",
+        color: "var(--color-error)",
+        margin: "0.3125rem 0 0",
+      }}
+    >
+      <AlertCircle size={13} style={{ flexShrink: 0 }} /> {msg}
+    </p>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.36a4.58 4.58 0 0 1-1.99 3.01v2.5h3.22c1.88-1.73 3.01-4.28 3.01-7.34Z" />
+      <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.61-2.43l-3.22-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.08v2.58A10 10 0 0 0 12 22Z" />
+      <path fill="#FBBC05" d="M6.4 13.91a6 6 0 0 1 0-3.82V7.51H3.08a10 10 0 0 0 0 8.98l3.32-2.58Z" />
+      <path fill="#EA4335" d="M12 5.97c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.92 5.51l3.32 2.58c.79-2.36 3-4.12 5.6-4.12Z" />
+    </svg>
+  );
+}
+
+function ShowcasePanel({ mode }: { mode: AuthMode }) {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => {
+      setActiveSlide((current) => (current + 1) % LEARNING_MODES.length);
+    }, 4500);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  const slide = LEARNING_MODES[activeSlide];
+  const goTo = (index: number) => setActiveSlide((index + LEARNING_MODES.length) % LEARNING_MODES.length);
+
+  return (
+    <section
+      aria-label="AMANOTA learning modes"
+      className="relative flex min-w-0 flex-col justify-between overflow-hidden p-6 lg:p-10"
+      style={{
+        background: "linear-gradient(155deg, #1e1b4b 0%, #312e81 48%, #4f46e5 100%)",
+        color: "white",
+      }}
+    >
+      {/* Ambient decorative glows */}
+      <div aria-hidden="true" style={{ position: "absolute", top: "-7rem", right: "-6rem", width: "20rem", height: "20rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(196,181,253,0.28), transparent 70%)", pointerEvents: "none" }} />
+      <div aria-hidden="true" style={{ position: "absolute", bottom: "-9rem", left: "-5rem", width: "22rem", height: "22rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(79,70,229,0.45), transparent 70%)", pointerEvents: "none" }} />
+
+      {/* Headline block */}
+      <div className="auth-animate" key={`headline-${mode}`} style={{ position: "relative", zIndex: 1 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.375rem",
+            padding: "0.3125rem 0.75rem",
+            borderRadius: "9999px",
+            backgroundColor: "rgba(255,255,255,0.14)",
+            border: "1px solid rgba(255,255,255,0.2)",
+            fontFamily: "var(--font-label)",
+            fontSize: "0.675rem",
+            fontWeight: 700,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+          }}
+        >
+          {mode === "signin" ? "Your learning workspace" : "Join the workspace"}
+        </span>
+
+        <h2
+          style={{
+            fontFamily: "var(--font-headline)",
+            fontSize: "clamp(1.5rem, 2.6vw, 2.125rem)",
+            fontWeight: 700,
+            lineHeight: 1.22,
+            letterSpacing: "-0.02em",
+            margin: "1.125rem 0 0.75rem",
+            maxWidth: "24rem",
+          }}
+        >
+          {mode === "signin"
+            ? "Welcome back to your learning flow."
+            : "Start learning or teaching any skill."}
+        </h2>
+        <p
+          style={{
+            fontFamily: "var(--font-body)",
+            fontSize: "0.9rem",
+            lineHeight: 1.65,
+            color: "rgba(255,255,255,0.76)",
+            margin: 0,
+            maxWidth: "25rem",
+          }}
+        >
+          {mode === "signin"
+            ? "Pick up your lessons, manage upcoming sessions, or publish something new."
+            : "Browse recorded lessons, book live sessions, and share what you know across any category."}
+        </p>
+      </div>
+
+      {/* Interactive rotating preview card */}
+      <div
+        role="group"
+        aria-roledescription="carousel"
+        aria-label="AMANOTA learning modes and categories"
+        tabIndex={0}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") { e.preventDefault(); goTo(activeSlide + 1); }
+          if (e.key === "ArrowLeft") { e.preventDefault(); goTo(activeSlide - 1); }
+        }}
+        style={{ position: "relative", zIndex: 1, marginTop: "2rem", marginBottom: "1.5rem", borderRadius: "1rem" }}
+      >
+        <div
+          key={activeSlide}
+          aria-live="polite"
+          className="auth-animate"
+          style={{
+            padding: "1.25rem",
+            borderRadius: "1rem",
+            backgroundColor: "rgba(255,255,255,0.11)",
+            border: "1px solid rgba(255,255,255,0.2)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            boxShadow: "0 16px 36px -12px rgba(15,23,42,0.35)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
+              <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "0.625rem", backgroundColor: "rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {MODE_ICONS[slide.id]}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <p style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.68)", margin: "0 0 0.125rem" }}>
+                  Learning mode {activeSlide + 1} of {LEARNING_MODES.length}
+                </p>
+                <p style={{ fontFamily: "var(--font-headline)", fontSize: "0.95rem", fontWeight: 700, color: "white", margin: 0 }}>
+                  {slide.label}
+                </p>
+              </div>
+            </div>
+            <span style={{ padding: "0.3125rem 0.6875rem", borderRadius: "9999px", backgroundColor: "rgba(255,255,255,0.18)", fontFamily: "var(--font-label)", fontSize: "0.8rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+              {formatRwf(slide.priceRwf)}
+            </span>
+          </div>
+
+          <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8125rem", color: "rgba(255,255,255,0.76)", margin: "0.875rem 0 1rem", lineHeight: 1.5 }}>
+            {slide.tagline}
+          </p>
+
+          <div style={{ display: "flex", gap: "0.375rem", flexWrap: "wrap", paddingTop: "0.875rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+            {CATEGORIES.map((category, idx) => {
+              const highlighted = idx === activeSlide;
+              return (
+                <span
+                  key={category.id}
+                  style={{
+                    padding: "0.25rem 0.625rem",
+                    borderRadius: "9999px",
+                    backgroundColor: highlighted ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.1)",
+                    color: highlighted ? "#312e81" : "rgba(255,255,255,0.8)",
+                    fontFamily: "var(--font-label)",
+                    fontSize: "0.6875rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  {category.label}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Dot indicators */}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.4375rem", marginTop: "0.875rem" }}>
+          {LEARNING_MODES.map((m, idx) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => goTo(idx)}
+              aria-label={`Show ${m.shortLabel} — ${formatRwf(m.priceRwf)}`}
+              aria-current={idx === activeSlide ? "true" : undefined}
+              style={{
+                width: idx === activeSlide ? "1.625rem" : "0.5rem",
+                height: "0.5rem",
+                borderRadius: "9999px",
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                backgroundColor: idx === activeSlide ? "white" : "rgba(255,255,255,0.38)",
+                transition: "width 0.25s ease, background-color 0.25s ease",
+              }}
+            />
+          ))}
+          <span style={{ marginLeft: "auto", fontFamily: "var(--font-label)", fontSize: "0.675rem", color: "rgba(255,255,255,0.6)" }}>
+            {paused ? "Paused" : "Hover to pause"}
+          </span>
+        </div>
+      </div>
+
+      {/* Compact trust strip */}
+      <div style={{ position: "relative", zIndex: 1, display: "flex", gap: "0.5rem", flexWrap: "wrap", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+        {[
+          { icon: <Scale size={13} />, label: "80/20 fair split" },
+          { icon: <ShieldCheck size={13} />, label: "Escrow protected" },
+          { icon: <Banknote size={13} />, label: "MTN MoMo & Airtel" },
+        ].map((item) => (
+          <span
+            key={item.label}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+              padding: "0.3125rem 0.625rem",
+              borderRadius: "9999px",
+              backgroundColor: "rgba(255,255,255,0.1)",
+              color: "rgba(255,255,255,0.88)",
+              fontFamily: "var(--font-label)",
+              fontSize: "0.6875rem",
+              fontWeight: 600,
+            }}
+          >
+            {item.icon} {item.label}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function AuthExperience({ initialMode, returnUrl }: Props) {
+  const router = useRouter();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [role, setRole] = useState<UserRole>("student");
+  const [category, setCategory] = useState<CategoryId | "">("");
+  const [campusTag, setCampusTag] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [globalError, setGlobalError] = useState("");
+  const [googleNotice, setGoogleNotice] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const clearFieldError = (field: keyof FieldErrors) =>
+    setFieldErrors((prev) => { const next = { ...prev }; delete next[field]; return next; });
+
+  const switchMode = useCallback((next: AuthMode) => {
+    if (next === mode) return;
+    setMode(next);
+    setGlobalError("");
+    setGoogleNotice("");
+    setFieldErrors({});
+    setSuccess(false);
+    setShowPw(false);
+    if (typeof window !== "undefined") {
+      const target = next === "signin" ? "/login" : "/signup";
+      const params = new URLSearchParams(window.location.search);
+      if (returnUrl !== "/") params.set("return", returnUrl);
+      else params.delete("return");
+      const qs = params.toString();
+      window.history.replaceState(null, "", `${target}${qs ? `?${qs}` : ""}`);
+    }
+  }, [mode, returnUrl]);
+
+  const handleGoogle = async () => {
+    setGoogleNotice("");
+    setGlobalError("");
+    setGoogleLoading(true);
+    const { error } = await signInWithGoogle(returnUrl);
+    setGoogleLoading(false);
+    if (error) setGoogleNotice(error);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGlobalError("");
+    setGoogleNotice("");
+
+    const errs: FieldErrors = {};
+    if (mode === "signup" && !name.trim()) errs.name = "Full name is required.";
+    const emailErr = validateEmail(email);
+    if (emailErr) errs.email = emailErr;
+    if (mode === "signup") {
+      const pwErr = validatePassword(password);
+      if (pwErr) errs.password = pwErr;
+    } else if (!password) {
+      errs.password = "Password is required.";
+    }
+
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
+    setLoading(true);
+    if (mode === "signin") {
+      const { error: signInError } = await signIn({ email: email.trim().toLowerCase(), password });
+      setLoading(false);
+      if (signInError) {
+        if (signInError.includes("Invalid login credentials")) {
+          setGlobalError("Incorrect email or password. Try again, or create an account.");
+        } else if (signInError.includes("Email not confirmed")) {
+          setGlobalError("Please confirm your email first — check your inbox for the confirmation link.");
+        } else {
+          setGlobalError(signInError);
+        }
+        return;
+      }
+      router.replace(returnUrl);
+      router.refresh();
+      return;
+    }
+
+    const { error: signUpError } = await signUp({
+      email: email.trim().toLowerCase(),
+      password,
+      full_name: name.trim(),
+      role,
+      category: category || undefined,
+      campus_tag: campusTag || null,
+    });
+    setLoading(false);
+    if (signUpError) { setGlobalError(signUpError); return; }
+    setSuccess(true);
+  };
+
+  return (
+    <div
+      className="auth-page w-full overflow-x-hidden"
+      style={{
+        minHeight: "100vh",
+        marginTop: "-64px",
+        backgroundColor: "var(--color-surface-container-low)",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {/* 1. Top slim bar */}
+      <div style={{ borderBottom: "1px solid var(--color-outline-variant)", backgroundColor: "white" }}>
+        <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 1.5rem", height: "60px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
+          <Link href="/" style={{ display: "flex", alignItems: "center", gap: "0.625rem", textDecoration: "none", minWidth: 0 }}>
+            <div style={{ width: "32px", height: "32px", borderRadius: "0.5rem", backgroundColor: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <PlayCircle size={19} color="white" />
+            </div>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "0.625rem", flexWrap: "wrap", minWidth: 0 }}>
+              <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "0.9375rem", color: "var(--color-primary)", letterSpacing: "-0.02em" }}>
+                {PLATFORM_NAME}
+              </span>
+              <span style={{ fontFamily: "var(--font-label)", fontSize: "0.7rem", fontWeight: 600, color: "var(--color-on-surface-variant)", letterSpacing: "0.02em" }}>
+                {PLATFORM_TAGLINE}
+              </span>
+            </div>
+          </Link>
+          <Link
+            href="/"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.375rem",
+              padding: "0.4375rem 0.75rem",
+              borderRadius: "0.5rem",
+              color: "var(--color-on-surface-variant)",
+              fontFamily: "var(--font-label)",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              textDecoration: "none",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <ArrowLeft size={15} /> Back to Explore
+          </Link>
+        </div>
+      </div>
+
+      {/* 2. Split-screen card */}
+      <main className="mx-auto flex w-full min-w-0 max-w-[1120px] flex-1 items-center px-4 py-6 sm:px-6 lg:py-8">
+        <div
+          className="grid w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl lg:grid-cols-[1.05fr_1fr]"
+          style={{
+            border: "1px solid var(--color-outline-variant)",
+            boxShadow: "0 25px 50px -12px rgba(30,41,59,0.18)",
+            backgroundColor: "white",
+          }}
+        >
+          <ShowcasePanel mode={mode} />
+
+          {/* Right auth panel */}
+          <section className="flex min-w-0 flex-col bg-white" aria-label={mode === "signin" ? "Sign In" : "Create Account"}>
+            {/* Header banner strip */}
+            <div
+              style={{
+                padding: "1.375rem 1.75rem",
+                background: mode === "signin"
+                  ? "linear-gradient(90deg, #e2dfff 0%, #f5f3ff 100%)"
+                  : "linear-gradient(90deg, #ddd6fe 0%, #eef2ff 100%)",
+                borderBottom: "1px solid var(--color-outline-variant)",
+              }}
+            >
+              <p style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--color-primary)", margin: "0 0 0.25rem" }}>
+                {mode === "signin" ? "Member access" : "Get started"}
+              </p>
+              <h1 style={{ fontFamily: "var(--font-headline)", fontSize: "1.375rem", fontWeight: 700, color: "var(--color-on-surface)", margin: 0 }}>
+                {mode === "signin" ? "Sign In" : "Create Account"}
+              </h1>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8375rem", color: "var(--color-on-surface-variant)", margin: "0.25rem 0 0" }}>
+                {mode === "signin"
+                  ? "Sign in to continue watching, learning, and teaching."
+                  : "A quick account is all you need to join AMANOTA."}
+              </p>
+            </div>
+
+            <div className="auth-animate flex min-w-0 flex-1 flex-col justify-center p-6 sm:p-7" key={`form-${mode}-${success}`}>
+              {/* Segmented toggle */}
+              <div
+                role="tablist"
+                aria-label="Authentication mode"
+                style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.25rem", padding: "0.25rem", borderRadius: "0.75rem", backgroundColor: "var(--color-surface-container-low)", marginBottom: "1.375rem" }}
+              >
+                {([
+                  { id: "signin", label: "Sign In" },
+                  { id: "signup", label: "Create Account" },
+                ] as const).map((tab) => {
+                  const active = mode === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => switchMode(tab.id)}
+                      style={{
+                        padding: "0.625rem 0.5rem",
+                        borderRadius: "0.5rem",
+                        border: "none",
+                        cursor: "pointer",
+                        backgroundColor: active ? "white" : "transparent",
+                        color: active ? "var(--color-primary)" : "var(--color-on-surface-variant)",
+                        fontFamily: "var(--font-label)",
+                        fontSize: "0.8375rem",
+                        fontWeight: 700,
+                        boxShadow: active ? "0 1px 4px rgba(30,41,59,0.12)" : "none",
+                        transition: "background-color 0.2s, color 0.2s, box-shadow 0.2s",
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {success ? (
+                <div style={{ textAlign: "center", padding: "1.5rem 0" }}>
+                  <div style={{ width: "56px", height: "56px", borderRadius: "50%", backgroundColor: "rgba(0,108,73,0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" }}>
+                    <CheckCircle2 size={28} color="var(--color-secondary)" />
+                  </div>
+                  <h2 style={{ fontFamily: "var(--font-headline)", fontSize: "1.25rem", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.5rem" }}>
+                    Check your email
+                  </h2>
+                  <p style={{ fontFamily: "var(--font-body)", fontSize: "0.875rem", color: "var(--color-on-surface-variant)", lineHeight: 1.65, margin: "0 0 1.5rem" }}>
+                    We sent a confirmation link to <strong style={{ color: "var(--color-on-surface)" }}>{email}</strong>. Confirm your email, then sign in.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => switchMode("signin")}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem", padding: "0.6875rem 1.5rem", borderRadius: "0.625rem", border: "none", cursor: "pointer", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontSize: "0.9rem", fontWeight: 700 }}
+                  >
+                    Go to Sign In <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Google OAuth */}
+                  <button
+                    type="button"
+                    onClick={handleGoogle}
+                    disabled={googleLoading}
+                    style={{
+                      width: "100%",
+                      height: "44px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "0.625rem",
+                      borderRadius: "0.5rem",
+                      border: "1.5px solid var(--color-outline-variant)",
+                      backgroundColor: "white",
+                      color: "var(--color-on-surface)",
+                      fontFamily: "var(--font-label)",
+                      fontSize: "0.875rem",
+                      fontWeight: 700,
+                      cursor: googleLoading ? "wait" : "pointer",
+                      opacity: googleLoading ? 0.75 : 1,
+                    }}
+                  >
+                    {googleLoading ? <Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> : <GoogleIcon />}
+                    Continue with Google
+                  </button>
+
+                  {googleNotice && (
+                    <div
+                      role="status"
+                      style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", marginTop: "0.75rem", padding: "0.6875rem 0.875rem", borderRadius: "0.5rem", backgroundColor: "var(--color-primary-fixed)", color: "var(--color-on-primary-fixed-variant)", fontFamily: "var(--font-body)", fontSize: "0.8125rem", lineHeight: 1.5 }}
+                    >
+                      <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
+                      <span style={{ flex: 1 }}>{googleNotice}</span>
+                      <button type="button" onClick={() => setGoogleNotice("")} aria-label="Dismiss notice" style={{ border: "none", background: "transparent", cursor: "pointer", color: "inherit", padding: 0, display: "flex" }}>
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Divider */}
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", margin: "1.25rem 0" }}>
+                    <span style={{ flex: 1, height: "1px", backgroundColor: "var(--color-outline-variant)" }} />
+                    <span style={{ fontFamily: "var(--font-label)", fontSize: "0.7rem", fontWeight: 600, color: "var(--color-on-surface-variant)", whiteSpace: "nowrap" }}>
+                      or continue with email
+                    </span>
+                    <span style={{ flex: 1, height: "1px", backgroundColor: "var(--color-outline-variant)" }} />
+                  </div>
+
+                  <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
+                    {mode === "signup" && (
+                      <div>
+                        <Label htmlFor="auth-name" text="Full Name *" />
+                        <div style={{ position: "relative" }}>
+                          <User size={16} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                          <input
+                            id="auth-name"
+                            type="text"
+                            value={name}
+                            autoComplete="name"
+                            onChange={(e) => { setName(e.target.value); clearFieldError("name"); setGlobalError(""); }}
+                            placeholder="Your full name"
+                            className="auth-input"
+                            style={fieldErrors.name ? INPUT_ERROR : INPUT_BASE}
+                          />
+                        </div>
+                        <FieldError msg={fieldErrors.name} />
+                      </div>
+                    )}
+
+                    <div>
+                      <Label htmlFor="auth-email" text="Email Address *" />
+                      <div style={{ position: "relative" }}>
+                        <Mail size={16} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                        <input
+                          id="auth-email"
+                          type="email"
+                          value={email}
+                          autoComplete="email"
+                          onChange={(e) => { setEmail(e.target.value); clearFieldError("email"); setGlobalError(""); }}
+                          placeholder="yourname@example.com"
+                          className="auth-input"
+                          style={fieldErrors.email ? INPUT_ERROR : INPUT_BASE}
+                        />
+                      </div>
+                      <FieldError msg={fieldErrors.email} />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="auth-password" text="Password *" />
+                      <div style={{ position: "relative" }}>
+                        <Lock size={16} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                        <input
+                          id="auth-password"
+                          type={showPw ? "text" : "password"}
+                          value={password}
+                          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                          suppressHydrationWarning
+                          onChange={(e) => { setPassword(e.target.value); clearFieldError("password"); setGlobalError(""); }}
+                          placeholder={mode === "signup" ? "Min 8 chars, 1 uppercase, 1 number" : "Your password"}
+                          className="auth-input"
+                          style={{ ...(fieldErrors.password ? INPUT_ERROR : INPUT_BASE), paddingRight: "2.75rem" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPw((v) => !v)}
+                          aria-label={showPw ? "Hide password" : "Show password"}
+                          style={{ position: "absolute", right: "0.625rem", top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: "var(--color-outline)", display: "flex", alignItems: "center", padding: "0.25rem" }}
+                        >
+                          {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                      <FieldError msg={fieldErrors.password} />
+                    </div>
+
+                    {mode === "signup" && (
+                      <>
+                        {/* Role selector */}
+                        <div>
+                          <Label text="I want to" />
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.625rem" }}>
+                            {([
+                              { id: "student", icon: <BookOpen size={17} />, label: "Learner", sub: "Watch & book" },
+                              { id: "tutor", icon: <Users size={17} />, label: "Instructor", sub: "Teach & publish" },
+                            ] as const).map((option) => {
+                              const active = role === option.id;
+                              return (
+                                <button
+                                  key={option.id}
+                                  type="button"
+                                  onClick={() => setRole(option.id as UserRole)}
+                                  aria-pressed={active}
+                                  style={{
+                                    padding: "0.75rem 0.5rem",
+                                    borderRadius: "0.625rem",
+                                    border: `2px solid ${active ? "var(--color-primary)" : "var(--color-outline-variant)"}`,
+                                    backgroundColor: active ? "rgba(226,223,255,0.28)" : "white",
+                                    cursor: "pointer",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    gap: "0.1875rem",
+                                  }}
+                                >
+                                  <span style={{ color: active ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>{option.icon}</span>
+                                  <span style={{ fontFamily: "var(--font-label)", fontSize: "0.8375rem", fontWeight: 700, color: active ? "var(--color-primary)" : "var(--color-on-surface)" }}>{option.label}</span>
+                                  <span style={{ fontFamily: "var(--font-body)", fontSize: "0.6875rem", color: "var(--color-on-surface-variant)" }}>{option.sub}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Optional interests + beta campus metadata */}
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(0, 1fr))", gap: "0.75rem" }}>
+                          <div style={{ minWidth: 0 }}>
+                            <Label htmlFor="auth-category" text="Category interest (optional)" />
+                            <select
+                              id="auth-category"
+                              value={category}
+                              onChange={(e) => setCategory(e.target.value as CategoryId | "")}
+                              style={SELECT_BASE}
+                            >
+                              <option value="">Not sure yet</option>
+                              {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                            </select>
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <Label htmlFor="auth-campus-tag" text="Campus tag (beta, optional)" />
+                            <select
+                              id="auth-campus-tag"
+                              value={campusTag}
+                              onChange={(e) => setCampusTag(e.target.value)}
+                              style={SELECT_BASE}
+                            >
+                              <option value="">None</option>
+                              {BETA_CAMPUS_TAGS.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                            </select>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {globalError && (
+                      <div
+                        role="alert"
+                        style={{ display: "flex", alignItems: "flex-start", gap: "0.375rem", padding: "0.6875rem 0.875rem", borderRadius: "0.5rem", backgroundColor: "var(--color-error-container)", color: "var(--color-on-error-container)", fontFamily: "var(--font-body)", fontSize: "0.8375rem" }}
+                      >
+                        <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
+                        <span>{globalError}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      style={{
+                        width: "100%",
+                        height: "44px",
+                        marginTop: "0.25rem",
+                        borderRadius: "0.625rem",
+                        border: "none",
+                        cursor: loading ? "wait" : "pointer",
+                        backgroundColor: "var(--color-primary)",
+                        color: "white",
+                        fontFamily: "var(--font-label)",
+                        fontSize: "0.9375rem",
+                        fontWeight: 700,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "0.5rem",
+                        boxShadow: "0 4px 14px rgba(53,37,205,0.24)",
+                        opacity: loading ? 0.78 : 1,
+                      }}
+                    >
+                      {loading ? <Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> : null}
+                      {loading
+                        ? (mode === "signin" ? "Signing in…" : "Creating account…")
+                        : (mode === "signin" ? "Sign In" : "Create Account")}
+                    </button>
+                  </form>
+
+                  <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid var(--color-outline-variant)", textAlign: "center" }}>
+                    <span style={{ fontFamily: "var(--font-body)", fontSize: "0.8375rem", color: "var(--color-on-surface-variant)" }}>
+                      {mode === "signin" ? "New to AMANOTA?" : "Already have an account?"}{" "}
+                      <button
+                        type="button"
+                        onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
+                        style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "var(--color-primary)", fontFamily: "var(--font-label)", fontSize: "0.8375rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.125rem" }}
+                      >
+                        {mode === "signin" ? "Create an account" : "Sign in"} <ChevronRight size={13} />
+                      </button>
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+
+      {/* 3. Subtle bottom footer */}
+      <footer style={{ padding: "0 1rem 1.5rem", textAlign: "center", fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)" }}>
+        © 2026 {PLATFORM_NAME}
+      </footer>
+    </div>
+  );
+}

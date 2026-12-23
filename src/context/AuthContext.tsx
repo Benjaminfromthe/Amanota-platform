@@ -56,6 +56,7 @@ interface AuthContextValue {
   isLoggedIn: boolean;
   signUp: (data: SignUpData) => Promise<{ error: string | null }>;
   signIn: (data: SignInData) => Promise<{ error: string | null }>;
+  signInWithGoogle: (redirectTo?: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<{ error: string | null }>;
   refreshProfile: () => Promise<void>;
@@ -162,6 +163,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return error ? { error: error.message } : { error: null };
   };
 
+  // ── signInWithGoogle (optional Supabase OAuth provider) ──────────────────
+  const signInWithGoogle = useCallback(async (redirectTo = "/"): Promise<{ error: string | null }> => {
+    if (!sb) return { error: "Sign-in is not available until the database is configured." };
+    try {
+      const safeNext = redirectTo.startsWith("/") ? redirectTo : "/";
+      const { data, error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) {
+        const message = error.message.toLowerCase();
+        if (message.includes("provider") && (message.includes("not enabled") || message.includes("unsupported"))) {
+          return { error: "Google sign-in isn't enabled yet for this workspace. Please use email and password instead." };
+        }
+        return { error: error.message };
+      }
+      if (!data?.url) {
+        return { error: "Google sign-in isn't enabled yet for this workspace. Please use email and password instead." };
+      }
+
+      // supabase-js returns an authorize URL even when the Google provider is
+      // disabled in Supabase (the 400 happens on navigation). Probe first so we
+      // can show a clean inline message instead of sending users to a raw error page.
+      try {
+        const probe = await fetch(data.url, {
+          redirect: "manual",
+          headers: { Accept: "application/json" },
+        });
+        if (probe.type !== "opaqueredirect" && !probe.ok) {
+          let detail = "";
+          try {
+            const payload = await probe.json() as { msg?: string; error_description?: string };
+            detail = payload.msg ?? payload.error_description ?? "";
+          } catch { /* non-JSON error body */ }
+          if (/unsupported provider|provider is not enabled|not enabled/i.test(detail)) {
+            return { error: "Google sign-in isn't enabled yet for this workspace. Please use email and password instead." };
+          }
+          return { error: detail || "Google sign-in could not be started. Please use email and password instead." };
+        }
+      } catch {
+        // Cross-origin probe blocked — fall through and let Supabase handle the redirect.
+      }
+
+      window.location.assign(data.url);
+      return { error: null };
+    } catch {
+      return { error: "Google sign-in isn't enabled yet for this workspace. Please use email and password instead." };
+    }
+  }, [sb]);
+
   // ── signOut ──────────────────────────────────────────────────────────────
   const signOut = async () => {
     if (!sb) return;
@@ -184,7 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider value={{
       user, profile, session, loading,
       isLoggedIn: !!user,
-      signUp, signIn, signOut, updateProfile, refreshProfile,
+      signUp, signIn, signInWithGoogle, signOut, updateProfile, refreshProfile,
     }}>
       {children}
     </AuthContext.Provider>

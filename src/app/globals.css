@@ -173,3 +173,21 @@ body {
 body:has(> #__next > .auth-page) {
   padding-top: 0;
 }
+
+/* ─── Accessible focus ring for interactive controls ───────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ─── Smooth mode/carousel transitions on the split auth workspace ─────── */
+@keyframes authFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.auth-animate { animation: authFade 0.28s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-animate, .page-enter { animation: none !important; }
+  html { scroll-behavior: auto; }
+}

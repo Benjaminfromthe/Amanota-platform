@@ -7,7 +7,7 @@
  */
 
 export const PLATFORM_NAME = "AMANOTA";
-export const PLATFORM_TAGLINE = "Learn & teach anything";
+export const PLATFORM_TAGLINE = "Learn & Teach Anything";
 export const PLATFORM_DESCRIPTION =
   "A learning and tutoring marketplace for recorded video lessons, live sessions, and in-person meetups.";
 
