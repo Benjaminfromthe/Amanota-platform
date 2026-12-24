@@ -40,21 +40,21 @@ interface Props {
 }
 
 const MODE_ICONS: Record<TierId, React.ReactNode> = {
-  recorded: <Monitor size={20} color="white" />,
-  online: <Video size={20} color="white" />,
-  campus: <Building2 size={20} color="white" />,
-  custom_location: <MapPin size={20} color="white" />,
+  recorded: <Monitor size={18} color="white" />,
+  online: <Video size={18} color="white" />,
+  campus: <Building2 size={18} color="white" />,
+  custom_location: <MapPin size={18} color="white" />,
 };
 
 const INPUT_BASE: React.CSSProperties = {
   width: "100%",
-  height: "44px",
-  padding: "0 0.875rem 0 2.5rem",
+  height: "40px",
+  padding: "0 0.75rem 0 2.25rem",
   borderRadius: "0.5rem",
   border: "1.5px solid var(--color-outline-variant)",
   backgroundColor: "white",
   fontFamily: "var(--font-body)",
-  fontSize: "0.9rem",
+  fontSize: "0.875rem",
   color: "var(--color-on-surface)",
   boxSizing: "border-box",
   transition: "border-color 0.15s, box-shadow 0.15s",
@@ -68,13 +68,13 @@ const INPUT_ERROR: React.CSSProperties = {
 
 const SELECT_BASE: React.CSSProperties = {
   width: "100%",
-  height: "44px",
-  padding: "0 0.75rem",
+  height: "40px",
+  padding: "0 0.625rem",
   borderRadius: "0.5rem",
   border: "1.5px solid var(--color-outline-variant)",
   backgroundColor: "white",
   fontFamily: "var(--font-body)",
-  fontSize: "0.875rem",
+  fontSize: "0.8125rem",
   color: "var(--color-on-surface)",
   boxSizing: "border-box",
 };
@@ -86,12 +86,12 @@ function Label({ htmlFor, text }: { htmlFor?: string; text: string }) {
       style={{
         display: "block",
         fontFamily: "var(--font-label)",
-        fontSize: "0.7rem",
+        fontSize: "0.65rem",
         fontWeight: 700,
         color: "var(--color-on-surface-variant)",
         textTransform: "uppercase",
         letterSpacing: "0.06em",
-        marginBottom: "0.375rem",
+        marginBottom: "0.25rem",
       }}
     >
       {text}
@@ -107,21 +107,21 @@ function FieldError({ msg }: { msg?: string }) {
       style={{
         display: "flex",
         alignItems: "center",
-        gap: "0.3125rem",
+        gap: "0.25rem",
         fontFamily: "var(--font-body)",
-        fontSize: "0.775rem",
+        fontSize: "0.725rem",
         color: "var(--color-error)",
-        margin: "0.3125rem 0 0",
+        margin: "0.1875rem 0 0",
       }}
     >
-      <AlertCircle size={13} style={{ flexShrink: 0 }} /> {msg}
+      <AlertCircle size={12} style={{ flexShrink: 0 }} /> {msg}
     </p>
   );
 }
 
 function GoogleIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
       <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.36a4.58 4.58 0 0 1-1.99 3.01v2.5h3.22c1.88-1.73 3.01-4.28 3.01-7.34Z" />
       <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.61-2.43l-3.22-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.08v2.58A10 10 0 0 0 12 22Z" />
       <path fill="#FBBC05" d="M6.4 13.91a6 6 0 0 1 0-3.82V7.51H3.08a10 10 0 0 0 0 8.98l3.32-2.58Z" />
@@ -148,15 +148,15 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
   return (
     <section
       aria-label="AMANOTA learning modes"
-      className="relative flex min-w-0 flex-col justify-between overflow-hidden p-6 lg:p-10"
+      className="relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden p-5 lg:gap-4 lg:p-6"
       style={{
         background: "linear-gradient(155deg, #1e1b4b 0%, #312e81 48%, #4f46e5 100%)",
         color: "white",
       }}
     >
       {/* Ambient decorative glows */}
-      <div aria-hidden="true" style={{ position: "absolute", top: "-7rem", right: "-6rem", width: "20rem", height: "20rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(196,181,253,0.28), transparent 70%)", pointerEvents: "none" }} />
-      <div aria-hidden="true" style={{ position: "absolute", bottom: "-9rem", left: "-5rem", width: "22rem", height: "22rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(79,70,229,0.45), transparent 70%)", pointerEvents: "none" }} />
+      <div aria-hidden="true" style={{ position: "absolute", top: "-7rem", right: "-6rem", width: "18rem", height: "18rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(196,181,253,0.28), transparent 70%)", pointerEvents: "none" }} />
+      <div aria-hidden="true" style={{ position: "absolute", bottom: "-9rem", left: "-5rem", width: "20rem", height: "20rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(79,70,229,0.45), transparent 70%)", pointerEvents: "none" }} />
 
       {/* Headline block */}
       <div className="auth-animate" key={`headline-${mode}`} style={{ position: "relative", zIndex: 1 }}>
@@ -164,13 +164,12 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: "0.375rem",
-            padding: "0.3125rem 0.75rem",
+            padding: "0.25rem 0.6875rem",
             borderRadius: "9999px",
             backgroundColor: "rgba(255,255,255,0.14)",
             border: "1px solid rgba(255,255,255,0.2)",
             fontFamily: "var(--font-label)",
-            fontSize: "0.675rem",
+            fontSize: "0.625rem",
             fontWeight: 700,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
@@ -180,14 +179,11 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
         </span>
 
         <h2
+          className="text-2xl font-bold leading-tight tracking-tight lg:text-3xl"
           style={{
             fontFamily: "var(--font-headline)",
-            fontSize: "clamp(1.5rem, 2.6vw, 2.125rem)",
-            fontWeight: 700,
-            lineHeight: 1.22,
-            letterSpacing: "-0.02em",
-            margin: "1.125rem 0 0.75rem",
-            maxWidth: "24rem",
+            margin: "0.625rem 0 0.5rem",
+            maxWidth: "22rem",
           }}
         >
           {mode === "signin"
@@ -197,11 +193,11 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
         <p
           style={{
             fontFamily: "var(--font-body)",
-            fontSize: "0.9rem",
-            lineHeight: 1.65,
+            fontSize: "0.8125rem",
+            lineHeight: 1.5,
             color: "rgba(255,255,255,0.76)",
             margin: 0,
-            maxWidth: "25rem",
+            maxWidth: "24rem",
           }}
         >
           {mode === "signin"
@@ -226,58 +222,58 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
           if (e.key === "ArrowRight") { e.preventDefault(); goTo(activeSlide + 1); }
           if (e.key === "ArrowLeft") { e.preventDefault(); goTo(activeSlide - 1); }
         }}
-        style={{ position: "relative", zIndex: 1, marginTop: "2rem", marginBottom: "1.5rem", borderRadius: "1rem" }}
+        style={{ position: "relative", zIndex: 1, borderRadius: "0.875rem" }}
       >
         <div
           key={activeSlide}
           aria-live="polite"
           className="auth-animate"
           style={{
-            padding: "1.25rem",
-            borderRadius: "1rem",
+            padding: "0.875rem 1rem",
+            borderRadius: "0.875rem",
             backgroundColor: "rgba(255,255,255,0.11)",
             border: "1px solid rgba(255,255,255,0.2)",
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
-            boxShadow: "0 16px 36px -12px rgba(15,23,42,0.35)",
+            boxShadow: "0 12px 28px -12px rgba(15,23,42,0.35)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
-              <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "0.625rem", backgroundColor: "rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.625rem", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", minWidth: 0 }}>
+              <div style={{ width: "2.125rem", height: "2.125rem", borderRadius: "0.5rem", backgroundColor: "rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {MODE_ICONS[slide.id]}
               </div>
               <div style={{ minWidth: 0 }}>
-                <p style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.68)", margin: "0 0 0.125rem" }}>
+                <p style={{ fontFamily: "var(--font-label)", fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.68)", margin: "0 0 0.0625rem" }}>
                   Learning mode {activeSlide + 1} of {LEARNING_MODES.length}
                 </p>
-                <p style={{ fontFamily: "var(--font-headline)", fontSize: "0.95rem", fontWeight: 700, color: "white", margin: 0 }}>
+                <p style={{ fontFamily: "var(--font-headline)", fontSize: "0.875rem", fontWeight: 700, color: "white", margin: 0 }}>
                   {slide.label}
                 </p>
               </div>
             </div>
-            <span style={{ padding: "0.3125rem 0.6875rem", borderRadius: "9999px", backgroundColor: "rgba(255,255,255,0.18)", fontFamily: "var(--font-label)", fontSize: "0.8rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+            <span style={{ padding: "0.25rem 0.625rem", borderRadius: "9999px", backgroundColor: "rgba(255,255,255,0.18)", fontFamily: "var(--font-label)", fontSize: "0.75rem", fontWeight: 700, whiteSpace: "nowrap" }}>
               {formatRwf(slide.priceRwf)}
             </span>
           </div>
 
-          <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8125rem", color: "rgba(255,255,255,0.76)", margin: "0.875rem 0 1rem", lineHeight: 1.5 }}>
+          <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "rgba(255,255,255,0.76)", margin: "0.625rem 0 0.75rem", lineHeight: 1.45 }}>
             {slide.tagline}
           </p>
 
-          <div style={{ display: "flex", gap: "0.375rem", flexWrap: "wrap", paddingTop: "0.875rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+          <div style={{ display: "flex", gap: "0.3125rem", flexWrap: "wrap", paddingTop: "0.625rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
             {CATEGORIES.map((category, idx) => {
               const highlighted = idx === activeSlide;
               return (
                 <span
                   key={category.id}
                   style={{
-                    padding: "0.25rem 0.625rem",
+                    padding: "0.1875rem 0.5625rem",
                     borderRadius: "9999px",
                     backgroundColor: highlighted ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.1)",
                     color: highlighted ? "#312e81" : "rgba(255,255,255,0.8)",
                     fontFamily: "var(--font-label)",
-                    fontSize: "0.6875rem",
+                    fontSize: "0.65rem",
                     fontWeight: 700,
                   }}
                 >
@@ -289,7 +285,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
         </div>
 
         {/* Dot indicators */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.4375rem", marginTop: "0.875rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", marginTop: "0.625rem" }}>
           {LEARNING_MODES.map((m, idx) => (
             <button
               key={m.id}
@@ -298,8 +294,8 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
               aria-label={`Show ${m.shortLabel} — ${formatRwf(m.priceRwf)}`}
               aria-current={idx === activeSlide ? "true" : undefined}
               style={{
-                width: idx === activeSlide ? "1.625rem" : "0.5rem",
-                height: "0.5rem",
+                width: idx === activeSlide ? "1.375rem" : "0.4375rem",
+                height: "0.4375rem",
                 borderRadius: "9999px",
                 border: "none",
                 padding: 0,
@@ -309,31 +305,31 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
               }}
             />
           ))}
-          <span style={{ marginLeft: "auto", fontFamily: "var(--font-label)", fontSize: "0.675rem", color: "rgba(255,255,255,0.6)" }}>
+          <span style={{ marginLeft: "auto", fontFamily: "var(--font-label)", fontSize: "0.625rem", color: "rgba(255,255,255,0.6)" }}>
             {paused ? "Paused" : "Hover to pause"}
           </span>
         </div>
       </div>
 
       {/* Compact trust strip */}
-      <div style={{ position: "relative", zIndex: 1, display: "flex", gap: "0.5rem", flexWrap: "wrap", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+      <div style={{ position: "relative", zIndex: 1, display: "flex", gap: "0.375rem", flexWrap: "wrap", paddingTop: "0.75rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
         {[
-          { icon: <Scale size={13} />, label: "80/20 fair split" },
-          { icon: <ShieldCheck size={13} />, label: "Escrow protected" },
-          { icon: <Banknote size={13} />, label: "MTN MoMo & Airtel" },
+          { icon: <Scale size={12} />, label: "80/20 fair split" },
+          { icon: <ShieldCheck size={12} />, label: "Escrow protected" },
+          { icon: <Banknote size={12} />, label: "MTN MoMo & Airtel" },
         ].map((item) => (
           <span
             key={item.label}
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "0.375rem",
-              padding: "0.3125rem 0.625rem",
+              gap: "0.3125rem",
+              padding: "0.25rem 0.5625rem",
               borderRadius: "9999px",
               backgroundColor: "rgba(255,255,255,0.1)",
               color: "rgba(255,255,255,0.88)",
               fontFamily: "var(--font-label)",
-              fontSize: "0.6875rem",
+              fontSize: "0.65rem",
               fontWeight: 600,
             }}
           >
@@ -447,27 +443,24 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
 
   return (
     <div
-      className="auth-page w-full overflow-x-hidden"
+      className="auth-page flex min-h-[100dvh] w-full flex-col overflow-x-hidden lg:h-[100dvh] lg:overflow-hidden"
       style={{
-        minHeight: "100vh",
         marginTop: "-64px",
         backgroundColor: "var(--color-surface-container-low)",
-        display: "flex",
-        flexDirection: "column",
       }}
     >
       {/* 1. Top slim bar */}
-      <div style={{ borderBottom: "1px solid var(--color-outline-variant)", backgroundColor: "white" }}>
-        <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 1.5rem", height: "60px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: "0.625rem", textDecoration: "none", minWidth: 0 }}>
-            <div style={{ width: "32px", height: "32px", borderRadius: "0.5rem", backgroundColor: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <PlayCircle size={19} color="white" />
+      <div className="shrink-0 border-b" style={{ borderColor: "var(--color-outline-variant)", backgroundColor: "white" }}>
+        <div className="mx-auto flex h-12 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/" style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none", minWidth: 0 }}>
+            <div style={{ width: "28px", height: "28px", borderRadius: "0.4375rem", backgroundColor: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <PlayCircle size={17} color="white" />
             </div>
-            <div style={{ display: "flex", alignItems: "baseline", gap: "0.625rem", flexWrap: "wrap", minWidth: 0 }}>
-              <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "0.9375rem", color: "var(--color-primary)", letterSpacing: "-0.02em" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem", flexWrap: "wrap", minWidth: 0 }}>
+              <span style={{ fontFamily: "var(--font-headline)", fontWeight: 700, fontSize: "0.875rem", color: "var(--color-primary)", letterSpacing: "-0.02em" }}>
                 {PLATFORM_NAME}
               </span>
-              <span style={{ fontFamily: "var(--font-label)", fontSize: "0.7rem", fontWeight: 600, color: "var(--color-on-surface-variant)", letterSpacing: "0.02em" }}>
+              <span style={{ fontFamily: "var(--font-label)", fontSize: "0.6875rem", fontWeight: 600, color: "var(--color-on-surface-variant)", letterSpacing: "0.02em" }}>
                 {PLATFORM_TAGLINE}
               </span>
             </div>
@@ -477,65 +470,65 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "0.375rem",
-              padding: "0.4375rem 0.75rem",
+              gap: "0.3125rem",
+              padding: "0.3125rem 0.625rem",
               borderRadius: "0.5rem",
               color: "var(--color-on-surface-variant)",
               fontFamily: "var(--font-label)",
-              fontSize: "0.8rem",
+              fontSize: "0.75rem",
               fontWeight: 600,
               textDecoration: "none",
               whiteSpace: "nowrap",
             }}
           >
-            <ArrowLeft size={15} /> Back to Explore
+            <ArrowLeft size={14} /> Back to Explore
           </Link>
         </div>
       </div>
 
       {/* 2. Split-screen card */}
-      <main className="mx-auto flex w-full min-w-0 max-w-[1120px] flex-1 items-center px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto flex w-full min-w-0 max-w-[1120px] flex-1 items-center justify-center p-3 lg:min-h-0 lg:p-4">
         <div
-          className="grid w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl lg:grid-cols-[1.05fr_1fr]"
+          className="grid w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl lg:max-h-[calc(100dvh-5.5rem)] lg:grid-cols-[1.05fr_1fr]"
           style={{
             border: "1px solid var(--color-outline-variant)",
-            boxShadow: "0 25px 50px -12px rgba(30,41,59,0.18)",
+            boxShadow: "0 20px 44px -14px rgba(30,41,59,0.18)",
             backgroundColor: "white",
           }}
         >
           <ShowcasePanel mode={mode} />
 
           {/* Right auth panel */}
-          <section className="flex min-w-0 flex-col bg-white" aria-label={mode === "signin" ? "Sign In" : "Create Account"}>
+          <section className="flex min-w-0 flex-col bg-white lg:min-h-0 lg:overflow-y-auto" aria-label={mode === "signin" ? "Sign In" : "Create Account"}>
             {/* Header banner strip */}
             <div
+              className="shrink-0 px-5 py-2.5"
               style={{
-                padding: "1.375rem 1.75rem",
                 background: mode === "signin"
                   ? "linear-gradient(90deg, #e2dfff 0%, #f5f3ff 100%)"
                   : "linear-gradient(90deg, #ddd6fe 0%, #eef2ff 100%)",
                 borderBottom: "1px solid var(--color-outline-variant)",
               }}
             >
-              <p style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--color-primary)", margin: "0 0 0.25rem" }}>
+              <p style={{ fontFamily: "var(--font-label)", fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--color-primary)", margin: "0 0 0.125rem" }}>
                 {mode === "signin" ? "Member access" : "Get started"}
               </p>
-              <h1 style={{ fontFamily: "var(--font-headline)", fontSize: "1.375rem", fontWeight: 700, color: "var(--color-on-surface)", margin: 0 }}>
+              <h1 style={{ fontFamily: "var(--font-headline)", fontSize: "1.2rem", fontWeight: 700, color: "var(--color-on-surface)", margin: 0, lineHeight: 1.25 }}>
                 {mode === "signin" ? "Sign In" : "Create Account"}
               </h1>
-              <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8375rem", color: "var(--color-on-surface-variant)", margin: "0.25rem 0 0" }}>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)", margin: "0.125rem 0 0", lineHeight: 1.4 }}>
                 {mode === "signin"
                   ? "Sign in to continue watching, learning, and teaching."
                   : "A quick account is all you need to join AMANOTA."}
               </p>
             </div>
 
-            <div className="auth-animate flex min-w-0 flex-1 flex-col justify-center p-6 sm:p-7" key={`form-${mode}-${success}`}>
+            <div className="auth-animate flex min-w-0 flex-1 flex-col justify-center p-4 sm:p-5" key={`form-${mode}-${success}`}>
               {/* Segmented toggle */}
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.25rem", padding: "0.25rem", borderRadius: "0.75rem", backgroundColor: "var(--color-surface-container-low)", marginBottom: "1.375rem" }}
+                style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.25rem", padding: "0.25rem", borderRadius: "0.625rem", backgroundColor: "var(--color-surface-container-low)", marginBottom: "0.625rem" }}
               >
                 {([
                   { id: "signin", label: "Sign In" },
@@ -550,14 +543,14 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
                       aria-selected={active}
                       onClick={() => switchMode(tab.id)}
                       style={{
-                        padding: "0.625rem 0.5rem",
+                        padding: "0.375rem 0.5rem",
                         borderRadius: "0.5rem",
                         border: "none",
                         cursor: "pointer",
                         backgroundColor: active ? "white" : "transparent",
                         color: active ? "var(--color-primary)" : "var(--color-on-surface-variant)",
                         fontFamily: "var(--font-label)",
-                        fontSize: "0.8375rem",
+                        fontSize: "0.8125rem",
                         fontWeight: 700,
                         boxShadow: active ? "0 1px 4px rgba(30,41,59,0.12)" : "none",
                         transition: "background-color 0.2s, color 0.2s, box-shadow 0.2s",
@@ -570,22 +563,22 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
               </div>
 
               {success ? (
-                <div style={{ textAlign: "center", padding: "1.5rem 0" }}>
-                  <div style={{ width: "56px", height: "56px", borderRadius: "50%", backgroundColor: "rgba(0,108,73,0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" }}>
-                    <CheckCircle2 size={28} color="var(--color-secondary)" />
+                <div style={{ textAlign: "center", padding: "1rem 0" }}>
+                  <div style={{ width: "48px", height: "48px", borderRadius: "50%", backgroundColor: "rgba(0,108,73,0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 0.75rem" }}>
+                    <CheckCircle2 size={24} color="var(--color-secondary)" />
                   </div>
-                  <h2 style={{ fontFamily: "var(--font-headline)", fontSize: "1.25rem", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.5rem" }}>
+                  <h2 style={{ fontFamily: "var(--font-headline)", fontSize: "1.125rem", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.375rem" }}>
                     Check your email
                   </h2>
-                  <p style={{ fontFamily: "var(--font-body)", fontSize: "0.875rem", color: "var(--color-on-surface-variant)", lineHeight: 1.65, margin: "0 0 1.5rem" }}>
+                  <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8375rem", color: "var(--color-on-surface-variant)", lineHeight: 1.55, margin: "0 0 1rem" }}>
                     We sent a confirmation link to <strong style={{ color: "var(--color-on-surface)" }}>{email}</strong>. Confirm your email, then sign in.
                   </p>
                   <button
                     type="button"
                     onClick={() => switchMode("signin")}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem", padding: "0.6875rem 1.5rem", borderRadius: "0.625rem", border: "none", cursor: "pointer", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontSize: "0.9rem", fontWeight: 700 }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem", padding: "0.5rem 1.25rem", borderRadius: "0.5rem", border: "none", cursor: "pointer", backgroundColor: "var(--color-primary)", color: "white", fontFamily: "var(--font-label)", fontSize: "0.875rem", fontWeight: 700 }}
                   >
-                    Go to Sign In <ArrowRight size={16} />
+                    Go to Sign In <ArrowRight size={15} />
                   </button>
                 </div>
               ) : (
@@ -597,154 +590,157 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
                     disabled={googleLoading}
                     style={{
                       width: "100%",
-                      height: "44px",
+                      height: "40px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      gap: "0.625rem",
+                      gap: "0.5rem",
                       borderRadius: "0.5rem",
                       border: "1.5px solid var(--color-outline-variant)",
                       backgroundColor: "white",
                       color: "var(--color-on-surface)",
                       fontFamily: "var(--font-label)",
-                      fontSize: "0.875rem",
+                      fontSize: "0.8125rem",
                       fontWeight: 700,
                       cursor: googleLoading ? "wait" : "pointer",
                       opacity: googleLoading ? 0.75 : 1,
                     }}
                   >
-                    {googleLoading ? <Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> : <GoogleIcon />}
+                    {googleLoading ? <Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> : <GoogleIcon />}
                     Continue with Google
                   </button>
 
                   {googleNotice && (
                     <div
                       role="status"
-                      style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", marginTop: "0.75rem", padding: "0.6875rem 0.875rem", borderRadius: "0.5rem", backgroundColor: "var(--color-primary-fixed)", color: "var(--color-on-primary-fixed-variant)", fontFamily: "var(--font-body)", fontSize: "0.8125rem", lineHeight: 1.5 }}
+                      style={{ display: "flex", alignItems: "flex-start", gap: "0.375rem", marginTop: "0.5rem", padding: "0.5rem 0.6875rem", borderRadius: "0.5rem", backgroundColor: "var(--color-primary-fixed)", color: "var(--color-on-primary-fixed-variant)", fontFamily: "var(--font-body)", fontSize: "0.75rem", lineHeight: 1.4 }}
                     >
-                      <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
+                      <AlertCircle size={13} style={{ flexShrink: 0, marginTop: "1px" }} />
                       <span style={{ flex: 1 }}>{googleNotice}</span>
                       <button type="button" onClick={() => setGoogleNotice("")} aria-label="Dismiss notice" style={{ border: "none", background: "transparent", cursor: "pointer", color: "inherit", padding: 0, display: "flex" }}>
-                        <X size={14} />
+                        <X size={13} />
                       </button>
                     </div>
                   )}
 
                   {/* Divider */}
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", margin: "1.25rem 0" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", margin: "0.625rem 0" }}>
                     <span style={{ flex: 1, height: "1px", backgroundColor: "var(--color-outline-variant)" }} />
-                    <span style={{ fontFamily: "var(--font-label)", fontSize: "0.7rem", fontWeight: 600, color: "var(--color-on-surface-variant)", whiteSpace: "nowrap" }}>
+                    <span style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 600, color: "var(--color-on-surface-variant)", whiteSpace: "nowrap" }}>
                       or continue with email
                     </span>
                     <span style={{ flex: 1, height: "1px", backgroundColor: "var(--color-outline-variant)" }} />
                   </div>
 
-                  <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
-                    {mode === "signup" && (
-                      <div>
-                        <Label htmlFor="auth-name" text="Full Name *" />
-                        <div style={{ position: "relative" }}>
-                          <User size={16} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-                          <input
-                            id="auth-name"
-                            type="text"
-                            value={name}
-                            autoComplete="name"
-                            onChange={(e) => { setName(e.target.value); clearFieldError("name"); setGlobalError(""); }}
-                            placeholder="Your full name"
-                            className="auth-input"
-                            style={fieldErrors.name ? INPUT_ERROR : INPUT_BASE}
-                          />
-                        </div>
-                        <FieldError msg={fieldErrors.name} />
-                      </div>
-                    )}
-
-                    <div>
-                      <Label htmlFor="auth-email" text="Email Address *" />
-                      <div style={{ position: "relative" }}>
-                        <Mail size={16} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-                        <input
-                          id="auth-email"
-                          type="email"
-                          value={email}
-                          autoComplete="email"
-                          onChange={(e) => { setEmail(e.target.value); clearFieldError("email"); setGlobalError(""); }}
-                          placeholder="yourname@example.com"
-                          className="auth-input"
-                          style={fieldErrors.email ? INPUT_ERROR : INPUT_BASE}
-                        />
-                      </div>
-                      <FieldError msg={fieldErrors.email} />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="auth-password" text="Password *" />
-                      <div style={{ position: "relative" }}>
-                        <Lock size={16} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-                        <input
-                          id="auth-password"
-                          type={showPw ? "text" : "password"}
-                          value={password}
-                          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                          suppressHydrationWarning
-                          onChange={(e) => { setPassword(e.target.value); clearFieldError("password"); setGlobalError(""); }}
-                          placeholder={mode === "signup" ? "Min 8 chars, 1 uppercase, 1 number" : "Your password"}
-                          className="auth-input"
-                          style={{ ...(fieldErrors.password ? INPUT_ERROR : INPUT_BASE), paddingRight: "2.75rem" }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPw((v) => !v)}
-                          aria-label={showPw ? "Hide password" : "Show password"}
-                          style={{ position: "absolute", right: "0.625rem", top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: "var(--color-outline)", display: "flex", alignItems: "center", padding: "0.25rem" }}
-                        >
-                          {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                      <FieldError msg={fieldErrors.password} />
-                    </div>
-
-                    {mode === "signup" && (
+                  <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                    {mode === "signup" ? (
                       <>
-                        {/* Role selector */}
-                        <div>
-                          <Label text="I want to" />
-                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.625rem" }}>
-                            {([
-                              { id: "student", icon: <BookOpen size={17} />, label: "Learner", sub: "Watch & book" },
-                              { id: "tutor", icon: <Users size={17} />, label: "Instructor", sub: "Teach & publish" },
-                            ] as const).map((option) => {
-                              const active = role === option.id;
-                              return (
-                                <button
-                                  key={option.id}
-                                  type="button"
-                                  onClick={() => setRole(option.id as UserRole)}
-                                  aria-pressed={active}
-                                  style={{
-                                    padding: "0.75rem 0.5rem",
-                                    borderRadius: "0.625rem",
-                                    border: `2px solid ${active ? "var(--color-primary)" : "var(--color-outline-variant)"}`,
-                                    backgroundColor: active ? "rgba(226,223,255,0.28)" : "white",
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    alignItems: "center",
-                                    gap: "0.1875rem",
-                                  }}
-                                >
-                                  <span style={{ color: active ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>{option.icon}</span>
-                                  <span style={{ fontFamily: "var(--font-label)", fontSize: "0.8375rem", fontWeight: 700, color: active ? "var(--color-primary)" : "var(--color-on-surface)" }}>{option.label}</span>
-                                  <span style={{ fontFamily: "var(--font-body)", fontSize: "0.6875rem", color: "var(--color-on-surface-variant)" }}>{option.sub}</span>
-                                </button>
-                              );
-                            })}
+                        {/* Compact 2-column rows on desktop; stacked on mobile */}
+                        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+                          <div style={{ minWidth: 0 }}>
+                            <Label htmlFor="auth-name" text="Full Name *" />
+                            <div style={{ position: "relative" }}>
+                              <User size={15} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.6875rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                              <input
+                                id="auth-name"
+                                type="text"
+                                value={name}
+                                autoComplete="name"
+                                onChange={(e) => { setName(e.target.value); clearFieldError("name"); setGlobalError(""); }}
+                                placeholder="Your full name"
+                                className="auth-input"
+                                style={fieldErrors.name ? INPUT_ERROR : INPUT_BASE}
+                              />
+                            </div>
+                            <FieldError msg={fieldErrors.name} />
+                          </div>
+
+                          <div style={{ minWidth: 0 }}>
+                            <Label text="I want to" />
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.375rem" }}>
+                              {([
+                                { id: "student", icon: <BookOpen size={14} />, label: "Learner", sub: "Watch & book" },
+                                { id: "tutor", icon: <Users size={14} />, label: "Instructor", sub: "Teach & publish" },
+                              ] as const).map((option) => {
+                                const active = role === option.id;
+                                return (
+                                  <button
+                                    key={option.id}
+                                    type="button"
+                                    onClick={() => setRole(option.id as UserRole)}
+                                    aria-pressed={active}
+                                    title={option.sub}
+                                    style={{
+                                      height: "40px",
+                                      padding: "0 0.375rem",
+                                      borderRadius: "0.5rem",
+                                      border: `1.5px solid ${active ? "var(--color-primary)" : "var(--color-outline-variant)"}`,
+                                      backgroundColor: active ? "rgba(226,223,255,0.28)" : "white",
+                                      cursor: "pointer",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      gap: "0.3125rem",
+                                      boxSizing: "border-box",
+                                    }}
+                                  >
+                                    <span style={{ color: active ? "var(--color-primary)" : "var(--color-on-surface-variant)", display: "flex" }}>{option.icon}</span>
+                                    <span style={{ fontFamily: "var(--font-label)", fontSize: "0.75rem", fontWeight: 700, color: active ? "var(--color-primary)" : "var(--color-on-surface)" }}>{option.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
                         </div>
 
-                        {/* Optional interests + beta campus metadata */}
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(0, 1fr))", gap: "0.75rem" }}>
+                        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+                          <div style={{ minWidth: 0 }}>
+                            <Label htmlFor="auth-email" text="Email Address *" />
+                            <div style={{ position: "relative" }}>
+                              <Mail size={15} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.6875rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                              <input
+                                id="auth-email"
+                                type="email"
+                                value={email}
+                                autoComplete="email"
+                                onChange={(e) => { setEmail(e.target.value); clearFieldError("email"); setGlobalError(""); }}
+                                placeholder="yourname@example.com"
+                                className="auth-input"
+                                style={fieldErrors.email ? INPUT_ERROR : INPUT_BASE}
+                              />
+                            </div>
+                            <FieldError msg={fieldErrors.email} />
+                          </div>
+
+                          <div style={{ minWidth: 0 }}>
+                            <Label htmlFor="auth-password" text="Password *" />
+                            <div style={{ position: "relative" }}>
+                              <Lock size={15} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.6875rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                              <input
+                                id="auth-password"
+                                type={showPw ? "text" : "password"}
+                                value={password}
+                                autoComplete="new-password"
+                                suppressHydrationWarning
+                                onChange={(e) => { setPassword(e.target.value); clearFieldError("password"); setGlobalError(""); }}
+                                placeholder="Min 8 chars, 1 uppercase, 1 number"
+                                className="auth-input"
+                                style={{ ...(fieldErrors.password ? INPUT_ERROR : INPUT_BASE), paddingRight: "2.375rem" }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowPw((v) => !v)}
+                                aria-label={showPw ? "Hide password" : "Show password"}
+                                style={{ position: "absolute", right: "0.375rem", top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: "var(--color-outline)", display: "flex", alignItems: "center", padding: "0.1875rem" }}
+                              >
+                                {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                              </button>
+                            </div>
+                            <FieldError msg={fieldErrors.password} />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                           <div style={{ minWidth: 0 }}>
                             <Label htmlFor="auth-category" text="Category interest (optional)" />
                             <select
@@ -771,14 +767,61 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
                           </div>
                         </div>
                       </>
+                    ) : (
+                      <>
+                        <div>
+                          <Label htmlFor="auth-email" text="Email Address *" />
+                          <div style={{ position: "relative" }}>
+                            <Mail size={15} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.6875rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                            <input
+                              id="auth-email"
+                              type="email"
+                              value={email}
+                              autoComplete="email"
+                              onChange={(e) => { setEmail(e.target.value); clearFieldError("email"); setGlobalError(""); }}
+                              placeholder="yourname@example.com"
+                              className="auth-input"
+                              style={fieldErrors.email ? INPUT_ERROR : INPUT_BASE}
+                            />
+                          </div>
+                          <FieldError msg={fieldErrors.email} />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="auth-password" text="Password *" />
+                          <div style={{ position: "relative" }}>
+                            <Lock size={15} color="var(--color-outline)" aria-hidden="true" style={{ position: "absolute", left: "0.6875rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                            <input
+                              id="auth-password"
+                              type={showPw ? "text" : "password"}
+                              value={password}
+                              autoComplete="current-password"
+                              suppressHydrationWarning
+                              onChange={(e) => { setPassword(e.target.value); clearFieldError("password"); setGlobalError(""); }}
+                              placeholder="Your password"
+                              className="auth-input"
+                              style={{ ...(fieldErrors.password ? INPUT_ERROR : INPUT_BASE), paddingRight: "2.375rem" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPw((v) => !v)}
+                              aria-label={showPw ? "Hide password" : "Show password"}
+                              style={{ position: "absolute", right: "0.375rem", top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: "var(--color-outline)", display: "flex", alignItems: "center", padding: "0.1875rem" }}
+                            >
+                              {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                          </div>
+                          <FieldError msg={fieldErrors.password} />
+                        </div>
+                      </>
                     )}
 
                     {globalError && (
                       <div
                         role="alert"
-                        style={{ display: "flex", alignItems: "flex-start", gap: "0.375rem", padding: "0.6875rem 0.875rem", borderRadius: "0.5rem", backgroundColor: "var(--color-error-container)", color: "var(--color-on-error-container)", fontFamily: "var(--font-body)", fontSize: "0.8375rem" }}
+                        style={{ display: "flex", alignItems: "flex-start", gap: "0.375rem", padding: "0.5rem 0.6875rem", borderRadius: "0.5rem", backgroundColor: "var(--color-error-container)", color: "var(--color-on-error-container)", fontFamily: "var(--font-body)", fontSize: "0.775rem" }}
                       >
-                        <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
+                        <AlertCircle size={14} style={{ flexShrink: 0, marginTop: "1px" }} />
                         <span>{globalError}</span>
                       </div>
                     )}
@@ -788,40 +831,40 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
                       disabled={loading}
                       style={{
                         width: "100%",
-                        height: "44px",
-                        marginTop: "0.25rem",
-                        borderRadius: "0.625rem",
+                        height: "40px",
+                        marginTop: "0.125rem",
+                        borderRadius: "0.5rem",
                         border: "none",
                         cursor: loading ? "wait" : "pointer",
                         backgroundColor: "var(--color-primary)",
                         color: "white",
                         fontFamily: "var(--font-label)",
-                        fontSize: "0.9375rem",
+                        fontSize: "0.875rem",
                         fontWeight: 700,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                         gap: "0.5rem",
-                        boxShadow: "0 4px 14px rgba(53,37,205,0.24)",
+                        boxShadow: "0 4px 12px rgba(53,37,205,0.24)",
                         opacity: loading ? 0.78 : 1,
                       }}
                     >
-                      {loading ? <Loader2 size={17} style={{ animation: "spin 1s linear infinite" }} /> : null}
+                      {loading ? <Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> : null}
                       {loading
                         ? (mode === "signin" ? "Signing in…" : "Creating account…")
                         : (mode === "signin" ? "Sign In" : "Create Account")}
                     </button>
                   </form>
 
-                  <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid var(--color-outline-variant)", textAlign: "center" }}>
-                    <span style={{ fontFamily: "var(--font-body)", fontSize: "0.8375rem", color: "var(--color-on-surface-variant)" }}>
+                  <div style={{ marginTop: "0.625rem", paddingTop: "0.5rem", borderTop: "1px solid var(--color-outline-variant)", textAlign: "center" }}>
+                    <span style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)" }}>
                       {mode === "signin" ? "New to AMANOTA?" : "Already have an account?"}{" "}
                       <button
                         type="button"
                         onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
-                        style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "var(--color-primary)", fontFamily: "var(--font-label)", fontSize: "0.8375rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.125rem" }}
+                        style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "var(--color-primary)", fontFamily: "var(--font-label)", fontSize: "0.775rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.125rem" }}
                       >
-                        {mode === "signin" ? "Create an account" : "Sign in"} <ChevronRight size={13} />
+                        {mode === "signin" ? "Create an account" : "Sign in"} <ChevronRight size={12} />
                       </button>
                     </span>
                   </div>
@@ -832,8 +875,8 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
         </div>
       </main>
 
-      {/* 3. Subtle bottom footer */}
-      <footer style={{ padding: "0 1rem 1.5rem", textAlign: "center", fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)" }}>
+      {/* 3. Ultra-compact bottom footer */}
+      <footer className="shrink-0 py-2 text-center text-xs" style={{ fontFamily: "var(--font-body)", color: "var(--color-on-surface-variant)" }}>
         © 2026 {PLATFORM_NAME}
       </footer>
     </div>
