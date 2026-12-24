@@ -148,7 +148,9 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
   return (
     <section
       aria-label="AMANOTA learning modes"
-      className="relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden p-5 lg:gap-4 lg:p-6"
+      className={`relative flex min-h-0 min-w-0 flex-col justify-between overflow-hidden p-5 ${
+        mode === "signin" ? "gap-3 lg:gap-4 lg:p-6" : "gap-2.5 pb-4 lg:gap-3 lg:pb-4"
+      }`}
       style={{
         background: "linear-gradient(155deg, #1e1b4b 0%, #312e81 48%, #4f46e5 100%)",
         color: "white",
@@ -229,7 +231,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
           aria-live="polite"
           className="auth-animate"
           style={{
-            padding: "0.875rem 1rem",
+            padding: mode === "signin" ? "0.875rem 1rem" : "0.75rem 0.9375rem",
             borderRadius: "0.875rem",
             backgroundColor: "rgba(255,255,255,0.11)",
             border: "1px solid rgba(255,255,255,0.2)",
@@ -257,11 +259,11 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
             </span>
           </div>
 
-          <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "rgba(255,255,255,0.76)", margin: "0.625rem 0 0.75rem", lineHeight: 1.45 }}>
+          <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "rgba(255,255,255,0.76)", margin: mode === "signin" ? "0.625rem 0 0.75rem" : "0.5rem 0 0.625rem", lineHeight: 1.45 }}>
             {slide.tagline}
           </p>
 
-          <div style={{ display: "flex", gap: "0.3125rem", flexWrap: "wrap", paddingTop: "0.625rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+          <div style={{ display: "flex", gap: "0.3125rem", flexWrap: "wrap", paddingTop: mode === "signin" ? "0.625rem" : "0.5rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
             {CATEGORIES.map((category, idx) => {
               const highlighted = idx === activeSlide;
               return (
@@ -285,7 +287,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
         </div>
 
         {/* Dot indicators */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", marginTop: "0.625rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", marginTop: mode === "signin" ? "0.625rem" : "0.5rem" }}>
           {LEARNING_MODES.map((m, idx) => (
             <button
               key={m.id}
@@ -312,7 +314,10 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
       </div>
 
       {/* Compact trust strip */}
-      <div style={{ position: "relative", zIndex: 1, display: "flex", gap: "0.375rem", flexWrap: "wrap", paddingTop: "0.75rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}>
+      <div
+        className="shrink-0"
+        style={{ position: "relative", zIndex: 1, display: "flex", gap: "0.375rem", flexWrap: "wrap", paddingTop: mode === "signin" ? "0.75rem" : "0.5rem", borderTop: "1px solid rgba(255,255,255,0.16)" }}
+      >
         {[
           { icon: <Scale size={12} />, label: "80/20 fair split" },
           { icon: <ShieldCheck size={12} />, label: "Escrow protected" },
