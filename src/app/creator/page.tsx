@@ -1,6 +1,8 @@
 ﻿"use client";
 
 import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { FadeUp, EASE } from "@/components/ui/MotionPrimitives";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { useApp } from "@/context/AppContext";
@@ -148,20 +150,23 @@ export default function CreatorPage() {
     <>
       <Header />
       <main style={{ width: "100%", minHeight: "100vh", backgroundColor: "var(--color-surface)" }}>
-        {toast && (
-          <div style={{ position: "fixed", top: "6rem", right: "1.5rem", zIndex: 300, backgroundColor: toast.isError ? "var(--color-error-container)" : "var(--color-secondary-container)", color: toast.isError ? "var(--color-on-error-container)" : "var(--color-on-secondary-container)", padding: "0.75rem 1.25rem", borderRadius: "0.75rem", fontFamily: "var(--font-label)", fontSize: "0.9rem", fontWeight: 600, boxShadow: "0 8px 24px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", gap: "0.5rem", maxWidth: "24rem" }}>
-            {toast.isError ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}
-            {toast.message}
-          </div>
-        )}
+        <AnimatePresence>
+          {toast && (
+            <motion.div key={toast.message} initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}
+              style={{ position: "fixed", top: "6rem", right: "1.5rem", zIndex: 300, backgroundColor: toast.isError ? "var(--color-error-container)" : "var(--color-secondary-container)", color: toast.isError ? "var(--color-on-error-container)" : "var(--color-on-secondary-container)", padding: "0.75rem 1.25rem", borderRadius: "0.75rem", fontFamily: "var(--font-label)", fontSize: "0.9rem", fontWeight: 600, boxShadow: "0 8px 24px rgba(15,17,21,0.14)", display: "flex", alignItems: "center", gap: "0.5rem", maxWidth: "24rem" }}>
+              {toast.isError ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}
+              {toast.message}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "2rem" }}>
-          <div style={{ marginBottom: "2rem" }}>
-            <h1 style={{ fontFamily: "var(--font-headline)", fontSize: "clamp(1.5rem, 3vw, 2rem)", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.375rem", letterSpacing: "-0.01em" }}>Creator Studio</h1>
+          <FadeUp style={{ marginBottom: "2rem" }}>
+            <h1 style={{ fontFamily: "var(--font-headline)", fontSize: "clamp(1.5rem, 3vw, 2rem)", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.375rem", letterSpacing: "-0.02em" }}>Creator Studio</h1>
             <p style={{ fontFamily: "var(--font-body)", fontSize: "0.9375rem", color: "var(--color-on-surface-variant)", margin: 0 }}>
               Publish lessons, manage instructors, and track your 80/20 earnings in real time.
             </p>
-          </div>
+          </FadeUp>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: "2rem", alignItems: "start" }}>
             {/* LEFT: Publish + directory */}
@@ -219,7 +224,7 @@ export default function CreatorPage() {
                     <span style={labelStyle}>Available Learning Modes</span>
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.375rem" }}>
                       {LEARNING_MODES.map((m) => (
-                        <label key={m.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.625rem 0.875rem", borderRadius: "0.625rem", border: `1.5px solid ${selectedModes.includes(m.id) ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: selectedModes.includes(m.id) ? "rgba(226,223,255,0.2)" : "transparent", cursor: "pointer" }}>
+                        <label key={m.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.625rem 0.875rem", borderRadius: "0.625rem", border: `1.5px solid ${selectedModes.includes(m.id) ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: selectedModes.includes(m.id) ? "rgba(16,185,129,0.12)" : "transparent", cursor: "pointer" }}>
                           <input type="checkbox" checked={selectedModes.includes(m.id)} onChange={() => toggleMode(m.id)} style={{ accentColor: "var(--color-primary)", width: "1rem", height: "1rem" }} />
                           <span style={{ fontFamily: "var(--font-label)", fontSize: "0.875rem", fontWeight: 600, color: selectedModes.includes(m.id) ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>
                             {m.label} ({formatRwf(m.priceRwf)})
@@ -256,7 +261,7 @@ export default function CreatorPage() {
                       <span style={labelStyle}>Categories</span>
                       <div style={{ display: "flex", gap: "0.375rem", flexWrap: "wrap" }}>
                         {CATEGORIES.map((c) => (
-                          <button key={c.id} type="button" onClick={() => toggleTutorCategory(c.id)} style={{ padding: "0.3125rem 0.75rem", borderRadius: "9999px", border: `1.5px solid ${tutorCategories.includes(c.id) ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: tutorCategories.includes(c.id) ? "rgba(226,223,255,0.3)" : "white", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: "0.75rem", fontWeight: 600, color: tutorCategories.includes(c.id) ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>
+                          <button key={c.id} type="button" onClick={() => toggleTutorCategory(c.id)} style={{ padding: "0.3125rem 0.75rem", borderRadius: "9999px", border: `1.5px solid ${tutorCategories.includes(c.id) ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: tutorCategories.includes(c.id) ? "rgba(16,185,129,0.16)" : "white", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: "0.75rem", fontWeight: 600, color: tutorCategories.includes(c.id) ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>
                             {c.label}
                           </button>
                         ))}
@@ -355,7 +360,7 @@ export default function CreatorPage() {
                 </div>
               </div>
 
-              <div style={{ backgroundColor: "rgba(226,223,255,0.3)", borderRadius: "0.875rem", padding: "0.875rem 1rem", display: "flex", gap: "0.75rem" }}>
+              <div style={{ backgroundColor: "var(--color-primary-fixed)", borderRadius: "0.875rem", padding: "0.875rem 1rem", display: "flex", gap: "0.75rem" }}>
                 <Info size={22} color="var(--color-primary)" style={{ flexShrink: 0 }} />
                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8rem", color: "var(--color-on-surface-variant)", margin: 0, lineHeight: 1.6 }}>
                   <strong style={{ color: "var(--color-primary)" }}>80/20 Revenue Split:</strong> Every purchase credits 80% to the instructor wallet and retains 20% as a platform guarantee fee, released after session completion.

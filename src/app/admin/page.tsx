@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { FadeUp, StaggerGrid, StaggerItem } from "@/components/ui/MotionPrimitives";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { useApp } from "@/context/AppContext";
@@ -80,7 +81,7 @@ export default function AdminPage() {
       <main style={{ width: "100%", minHeight: "100vh", backgroundColor: "var(--color-surface)" }}>
         <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "2rem" }}>
           {/* Page header */}
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", marginBottom: "2rem" }}>
+          <FadeUp style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", marginBottom: "2rem" }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", marginBottom: "0.5rem" }}>
                 <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "0.75rem", backgroundColor: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -100,10 +101,10 @@ export default function AdminPage() {
                 <ArrowLeft size={16} /> Back to Explore
               </Link>
             </div>
-          </div>
+          </FadeUp>
 
           {/* KPI bento */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "1rem", marginBottom: "2rem" }}>
+          <StaggerGrid style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "1rem", marginBottom: "2rem" }}>
             {[
               { label: "Platform Revenue (20%)", value: `${fmt(totalRevenue)} RWF`, iconNode: <Banknote size={22} color="var(--color-primary)" />, iconBg: "var(--color-primary-fixed)", highlight: true },
               { label: "Total Instructor Payouts (80%)", value: `${fmt(totalTutorPayout)} RWF`, iconNode: <Banknote size={22} color="var(--color-secondary)" />, iconBg: "var(--color-secondary-container)", highlight: false },
@@ -112,7 +113,7 @@ export default function AdminPage() {
               { label: "Total Purchases", value: String(totalPurchases), iconNode: <ShoppingBag size={22} color="var(--color-on-surface-variant)" />, iconBg: "var(--color-surface-container-high)", highlight: false },
               { label: "Sessions Completed", value: `${completedBookings} / ${totalBookings}`, iconNode: <CalendarCheck size={22} color="var(--color-secondary)" />, iconBg: "var(--color-secondary-container)", highlight: false },
             ].map((kpi) => (
-              <div key={kpi.label} style={{ backgroundColor: kpi.highlight ? "var(--color-primary)" : "var(--color-surface-container-lowest)", borderRadius: "1rem", padding: "1rem", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <StaggerItem key={kpi.label} hoverLift className="card-lift" style={{ backgroundColor: kpi.highlight ? "var(--color-obsidian)" : "var(--color-surface-container-lowest)", border: "1px solid var(--color-outline-variant)", borderRadius: "1rem", padding: "1rem", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <p style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, color: kpi.highlight ? "rgba(255,255,255,0.75)" : "var(--color-on-surface-variant)", textTransform: "uppercase", letterSpacing: "0.08em", margin: "0 0 0.3rem" }}>{kpi.label}</p>
                   <p style={{ fontFamily: "var(--font-headline)", fontSize: "1.25rem", fontWeight: 700, color: kpi.highlight ? "white" : "var(--color-on-surface)", margin: 0, lineHeight: 1.2 }}>{kpi.value}</p>
@@ -120,9 +121,9 @@ export default function AdminPage() {
                 <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "0.625rem", backgroundColor: kpi.highlight ? "rgba(255,255,255,0.2)" : kpi.iconBg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   {kpi.iconNode}
                 </div>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
           {/* Two-column section */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "1.5rem" }}>

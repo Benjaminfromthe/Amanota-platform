@@ -8,6 +8,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { LayoutPill, EASE } from "@/components/ui/MotionPrimitives";
 import Link from "next/link";
 import {
   PlayCircle, ArrowLeft, ArrowRight, Mail, Lock, User, Eye, EyeOff,
@@ -153,16 +155,16 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
         mode === "signin" ? "gap-3 lg:gap-4 lg:p-6" : "gap-2.5 pb-4 lg:gap-3 lg:pb-4"
       }`}
       style={{
-        background: "linear-gradient(155deg, #1e1b4b 0%, #312e81 48%, #4f46e5 100%)",
+        background: "linear-gradient(155deg, #0f1115 0%, #162b27 50%, #0f766e 100%)",
         color: "white",
       }}
     >
       {/* Ambient decorative glows */}
-      <div aria-hidden="true" style={{ position: "absolute", top: "-7rem", right: "-6rem", width: "18rem", height: "18rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(196,181,253,0.28), transparent 70%)", pointerEvents: "none" }} />
-      <div aria-hidden="true" style={{ position: "absolute", bottom: "-9rem", left: "-5rem", width: "20rem", height: "20rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(79,70,229,0.45), transparent 70%)", pointerEvents: "none" }} />
+      <div aria-hidden="true" className="ambient-glow" style={{ position: "absolute", top: "-7rem", right: "-6rem", width: "18rem", height: "18rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(16,185,129,0.26), transparent 70%)", pointerEvents: "none" }} />
+      <div aria-hidden="true" className="ambient-glow-alt" style={{ position: "absolute", bottom: "-9rem", left: "-5rem", width: "20rem", height: "20rem", borderRadius: "50%", background: "radial-gradient(circle, rgba(245,158,11,0.16), transparent 70%)", pointerEvents: "none" }} />
 
       {/* Headline block */}
-      <div className="auth-animate" key={`headline-${mode}`} style={{ position: "relative", zIndex: 1 }}>
+      <motion.div key={`headline-${mode}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: EASE }} style={{ position: "relative", zIndex: 1 }}>
         <span
           style={{
             display: "inline-flex",
@@ -207,7 +209,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
             ? "Pick up your lessons, manage upcoming sessions, or publish something new."
             : "Browse recorded lessons, book live sessions, and share what you know across any category."}
         </p>
-      </div>
+      </motion.div>
 
       {/* Interactive rotating preview card */}
       <div
@@ -227,10 +229,14 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
         }}
         style={{ position: "relative", zIndex: 1, borderRadius: "0.875rem" }}
       >
-        <div
+        <AnimatePresence mode="wait">
+        <motion.div
           key={activeSlide}
           aria-live="polite"
-          className="auth-animate"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.24, ease: EASE }}
           style={{
             padding: mode === "signin" ? "0.875rem 1rem" : "0.75rem 0.9375rem",
             borderRadius: "0.875rem",
@@ -274,7 +280,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
                     padding: "0.1875rem 0.5625rem",
                     borderRadius: "9999px",
                     backgroundColor: highlighted ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.1)",
-                    color: highlighted ? "#312e81" : "rgba(255,255,255,0.8)",
+                    color: highlighted ? "#0f1115" : "rgba(255,255,255,0.8)",
                     fontFamily: "var(--font-label)",
                     fontSize: "0.65rem",
                     fontWeight: 700,
@@ -285,7 +291,8 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
               );
             })}
           </div>
-        </div>
+        </motion.div>
+        </AnimatePresence>
 
         {/* Dot indicators */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", marginTop: mode === "signin" ? "0.625rem" : "0.5rem" }}>
@@ -514,8 +521,8 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
               className="shrink-0 px-5 py-2.5"
               style={{
                 background: mode === "signin"
-                  ? "linear-gradient(90deg, #e2dfff 0%, #f5f3ff 100%)"
-                  : "linear-gradient(90deg, #ddd6fe 0%, #eef2ff 100%)",
+                  ? "linear-gradient(90deg, #d1fae5 0%, #f7f7f5 100%)"
+                  : "linear-gradient(90deg, #fef3c7 0%, #f7f7f5 100%)",
                 borderBottom: "1px solid var(--color-outline-variant)",
               }}
             >
@@ -552,20 +559,21 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
                       aria-selected={active}
                       onClick={() => switchMode(tab.id)}
                       style={{
+                        position: "relative",
                         padding: "0.375rem 0.5rem",
                         borderRadius: "0.5rem",
                         border: "none",
                         cursor: "pointer",
-                        backgroundColor: active ? "white" : "transparent",
+                        backgroundColor: "transparent",
                         color: active ? "var(--color-primary)" : "var(--color-on-surface-variant)",
                         fontFamily: "var(--font-label)",
                         fontSize: "0.8125rem",
                         fontWeight: 700,
-                        boxShadow: active ? "0 1px 4px rgba(30,41,59,0.12)" : "none",
-                        transition: "background-color 0.2s, color 0.2s, box-shadow 0.2s",
+                        transition: "color 0.2s",
                       }}
                     >
-                      {tab.label}
+                      <LayoutPill layoutId="auth-mode-pill" active={active} style={{ position: "absolute", inset: 0, borderRadius: "0.5rem", backgroundColor: "white", boxShadow: "0 1px 4px rgba(15,17,21,0.12)", zIndex: 0 }} />
+                      <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
                     </button>
                   );
                 })}
@@ -692,7 +700,7 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
                                       padding: "0 0.375rem",
                                       borderRadius: "0.5rem",
                                       border: `1.5px solid ${active ? "var(--color-primary)" : "var(--color-outline-variant)"}`,
-                                      backgroundColor: active ? "rgba(226,223,255,0.28)" : "white",
+                                      backgroundColor: active ? "rgba(16,185,129,0.16)" : "white",
                                       cursor: "pointer",
                                       display: "flex",
                                       alignItems: "center",
@@ -862,7 +870,7 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
                         alignItems: "center",
                         justifyContent: "center",
                         gap: "0.5rem",
-                        boxShadow: "0 4px 12px rgba(53,37,205,0.24)",
+                        boxShadow: "0 4px 12px rgba(15,118,110,0.28)",
                         opacity: loading ? 0.78 : 1,
                       }}
                     >

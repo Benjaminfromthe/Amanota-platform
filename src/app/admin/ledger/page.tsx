@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { LayoutPill } from "@/components/ui/MotionPrimitives";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { ArrowLeft, RefreshCw, AlertCircle, Loader2, Banknote, Heart, Receipt, BarChart3, Layers } from "lucide-react";
@@ -197,8 +198,9 @@ export default function AdminLedgerPage() {
               <div style={{ display: "flex", gap: "0.375rem", backgroundColor: "var(--color-surface-container-lowest)", padding: "0.375rem", borderRadius: "0.875rem", marginBottom: "1.5rem", width: "fit-content" }}>
                 {(["category", "tier", "recent"] as const).map((t) => (
                   <button key={t} onClick={() => setTab(t)}
-                    style={{ padding: "0.5rem 1.25rem", borderRadius: "0.625rem", border: "none", cursor: "pointer", backgroundColor: tab === t ? "var(--color-primary)" : "transparent", color: tab === t ? "var(--color-on-primary)" : "var(--color-on-surface-variant)", fontFamily: "var(--font-label)", fontSize: "0.8rem", fontWeight: 600, textTransform: "capitalize" }}>
-                    {t === "category" ? "By Category" : t === "tier" ? "By Mode" : "Recent Transactions"}
+                    style={{ position: "relative", padding: "0.5rem 1.25rem", borderRadius: "0.625rem", border: "none", cursor: "pointer", backgroundColor: "transparent", color: tab === t ? "var(--color-on-primary)" : "var(--color-on-surface-variant)", fontFamily: "var(--font-label)", fontSize: "0.8rem", fontWeight: 600, textTransform: "capitalize" }}>
+                    <LayoutPill layoutId="ledger-tab-pill" active={tab === t} style={{ position: "absolute", inset: 0, borderRadius: "0.625rem", backgroundColor: "var(--color-primary)", zIndex: 0 }} />
+                    <span style={{ position: "relative", zIndex: 1 }}>{t === "category" ? "By Category" : t === "tier" ? "By Mode" : "Recent Transactions"}</span>
                   </button>
                 ))}
               </div>

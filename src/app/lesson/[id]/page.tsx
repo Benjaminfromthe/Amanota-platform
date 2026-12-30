@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { MotionDialog, EASE } from "@/components/ui/MotionPrimitives";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -90,11 +92,8 @@ function PaymentModal({ lessonTitle, modeLabel, price, onConfirm, onClose }: Pay
   }, [success, onClose]);
 
   return (
-    <div
-      style={{ position: "fixed", inset: 0, zIndex: 200, backgroundColor: "rgba(15,23,42,0.6)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{ backgroundColor: "var(--color-surface-container-lowest)", borderRadius: "1.5rem", padding: "2rem", width: "100%", maxWidth: "26rem", boxShadow: "0 25px 50px -12px rgba(30,41,59,0.3)" }}>
+    <MotionDialog open onClose={onClose} maxWidth="26rem">
+      <div style={{ backgroundColor: "var(--color-surface-container-lowest)", borderRadius: "1.5rem", padding: "2rem", width: "100%", boxShadow: "0 25px 50px -12px rgba(15,17,21,0.3)" }}>
         {success ? (
           <div style={{ textAlign: "center", padding: "1rem 0" }}>
             <div style={{ width: "4rem", height: "4rem", borderRadius: "9999px", backgroundColor: "var(--color-secondary-container)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" }}>
@@ -153,7 +152,7 @@ function PaymentModal({ lessonTitle, modeLabel, price, onConfirm, onClose }: Pay
               </div>
             </label>
 
-            <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8rem", color: "var(--color-on-surface-variant)", backgroundColor: "rgba(108,248,187,0.12)", borderRadius: "0.5rem", padding: "0.625rem 0.75rem", marginBottom: "1.25rem", display: "flex", alignItems: "flex-start", gap: "0.375rem" }}>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: "0.8rem", color: "var(--color-on-surface-variant)", backgroundColor: "rgba(16,185,129,0.12)", borderRadius: "0.5rem", padding: "0.625rem 0.75rem", marginBottom: "1.25rem", display: "flex", alignItems: "flex-start", gap: "0.375rem" }}>
               <Lock size={16} color="var(--color-secondary)" />
               Your funds are held in the <strong style={{ color: "var(--color-on-surface)" }}>AMANOTA Escrow Vault</strong> and released to the instructor only after session completion.
             </p>
@@ -171,7 +170,7 @@ function PaymentModal({ lessonTitle, modeLabel, price, onConfirm, onClose }: Pay
           </>
         )}
       </div>
-    </div>
+    </MotionDialog>
   );
 }
 
@@ -283,7 +282,8 @@ export default function LessonPage() {
             {/* ── LEFT: Video + details ───────────────────────────────────── */}
             <div>
               {/* Video player / preview */}
-              <div style={{ width: "100%", aspectRatio: "16/9", borderRadius: "1rem", backgroundColor: "#1e1b4b", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", marginBottom: "1.5rem", boxShadow: "0 8px 32px rgba(0,0,0,0.18)" }}>
+              <div style={{ width: "100%", aspectRatio: "16/9", borderRadius: "1rem", backgroundColor: "var(--color-obsidian)", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", marginBottom: "1.5rem", border: "1px solid var(--color-obsidian-border)", boxShadow: "0 18px 40px -16px rgba(15,17,21,0.45)" }}>
+                <div aria-hidden="true" className="ambient-glow" style={{ position: "absolute", top: "-30%", right: "-10%", width: "55%", height: "90%", borderRadius: "50%", background: "radial-gradient(circle, rgba(16,185,129,0.18), transparent 70%)" }} />
                 {canPlayVideo && embedUrl ? (
                   <iframe src={embedUrl} title={lesson.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }} />
                 ) : canPlayVideo && directVideo ? (
@@ -300,7 +300,7 @@ export default function LessonPage() {
                     )}
                     <div style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
                       <button onClick={handleBookClick} aria-label="Unlock and play video"
-                        style={{ width: "5rem", height: "5rem", borderRadius: "9999px", backgroundColor: "rgba(79,70,229,0.92)", border: "3px solid rgba(255,255,255,0.3)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" }}>
+                        style={{ width: "5rem", height: "5rem", borderRadius: "9999px", backgroundColor: "var(--color-primary)", border: "3px solid rgba(255,255,255,0.28)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem", boxShadow: "0 8px 28px rgba(15,118,110,0.45)" }}>
                         <PlayCircle size={40} color="white" />
                       </button>
                       <span style={{ fontFamily: "var(--font-label)", fontSize: "0.8rem", color: "rgba(255,255,255,0.8)", backgroundColor: "rgba(0,0,0,0.45)", padding: "0.375rem 0.875rem", borderRadius: "9999px" }}>
@@ -360,35 +360,39 @@ export default function LessonPage() {
                   ))}
                 </div>
                 <div style={{ padding: "1.25rem" }}>
-                  {activeTab === "about" ? (
-                    <>
-                      <p style={{ fontFamily: "var(--font-body)", fontSize: "0.9375rem", color: "var(--color-on-surface-variant)", lineHeight: 1.7, margin: "0 0 1rem" }}>
-                        {lesson.description || "No description provided yet."}
-                      </p>
-                      {lesson.tags.length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem" }}>
-                          {lesson.tags.map((tag) => (
-                            <span key={tag} style={{ padding: "0.25rem 0.625rem", borderRadius: "9999px", backgroundColor: "var(--color-surface-container)", color: "var(--color-on-surface-variant)", fontFamily: "var(--font-label)", fontSize: "0.75rem", fontWeight: 600 }}>{tag}</span>
+                  <AnimatePresence mode="wait">
+                    <motion.div key={activeTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22, ease: EASE }}>
+                      {activeTab === "about" ? (
+                        <>
+                          <p style={{ fontFamily: "var(--font-body)", fontSize: "0.9375rem", color: "var(--color-on-surface-variant)", lineHeight: 1.7, margin: "0 0 1rem" }}>
+                            {lesson.description || "No description provided yet."}
+                          </p>
+                          {lesson.tags.length > 0 && (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem" }}>
+                              {lesson.tags.map((tag) => (
+                                <span key={tag} style={{ padding: "0.25rem 0.625rem", borderRadius: "9999px", backgroundColor: "var(--color-surface-container)", color: "var(--color-on-surface-variant)", fontFamily: "var(--font-label)", fontSize: "0.75rem", fontWeight: 600 }}>{tag}</span>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <ol style={{ padding: "0 0 0 1.25rem", margin: 0 }}>
+                          {syllabus.map((item, i) => (
+                            <li key={i} style={{ fontFamily: "var(--font-body)", fontSize: "0.9375rem", color: "var(--color-on-surface-variant)", lineHeight: 1.7, marginBottom: "0.5rem" }}>
+                              <span style={{ color: "var(--color-on-surface)", fontWeight: 500 }}>{item}</span>
+                            </li>
                           ))}
-                        </div>
+                        </ol>
                       )}
-                    </>
-                  ) : (
-                    <ol style={{ padding: "0 0 0 1.25rem", margin: 0 }}>
-                      {syllabus.map((item, i) => (
-                        <li key={i} style={{ fontFamily: "var(--font-body)", fontSize: "0.9375rem", color: "var(--color-on-surface-variant)", lineHeight: 1.7, marginBottom: "0.5rem" }}>
-                          <span style={{ color: "var(--color-on-surface)", fontWeight: 500 }}>{item}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
 
             {/* ── RIGHT: Watch / booking panel ───────────────────────────── */}
             <div style={{ position: "sticky", top: "6rem" }}>
-              <div style={{ backgroundColor: "var(--color-surface-container-lowest)", borderRadius: "1rem", overflow: "hidden", boxShadow: "0 4px 24px rgba(30,41,59,0.1)" }}>
+              <div style={{ backgroundColor: "var(--color-surface-container-lowest)", borderRadius: "1rem", overflow: "hidden", border: "1px solid var(--color-outline-variant)", boxShadow: "0 12px 32px -12px rgba(15,17,21,0.14)" }}>
                 <div style={{ padding: "1.25rem 1.25rem 0" }}>
                   <h2 style={{ fontFamily: "var(--font-headline)", fontSize: "1.1rem", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 1rem" }}>Choose Your Learning Mode</h2>
 
@@ -396,8 +400,8 @@ export default function LessonPage() {
                     {LEARNING_MODES.map((m) => {
                       const active = selectedTier === m.id;
                       return (
-                        <button key={m.id} onClick={() => setSelectedTier(m.id)}
-                          style={{ display: "flex", alignItems: "flex-start", gap: "0.875rem", padding: "0.875rem", borderRadius: "0.75rem", border: `2px solid ${active ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: active ? "rgba(226,223,255,0.25)" : "transparent", cursor: "pointer", textAlign: "left" }}>
+                        <motion.button key={m.id} onClick={() => setSelectedTier(m.id)} whileHover={{ y: -2 }} transition={{ duration: 0.18, ease: EASE }}
+                          style={{ display: "flex", alignItems: "flex-start", gap: "0.875rem", padding: "0.875rem", borderRadius: "0.75rem", border: `2px solid ${active ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: active ? "rgba(16,185,129,0.10)" : "transparent", cursor: "pointer", textAlign: "left" }}>
                           <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "0.625rem", backgroundColor: active ? "var(--color-primary)" : "var(--color-surface-container)", color: active ? "white" : "var(--color-on-surface-variant)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                             {MODE_ICONS[m.id]}
                           </div>
@@ -408,7 +412,7 @@ export default function LessonPage() {
                             </div>
                             <p style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)", margin: "0.25rem 0 0" }}>{m.tagline}</p>
                           </div>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -442,7 +446,7 @@ export default function LessonPage() {
                 </div>
 
                 <div style={{ padding: "1rem 1.25rem 1.25rem" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.625rem 0.75rem", borderRadius: "0.625rem", backgroundColor: "rgba(108,248,187,0.1)", marginBottom: "0.875rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.625rem 0.75rem", borderRadius: "0.625rem", backgroundColor: "rgba(16,185,129,0.10)", marginBottom: "0.875rem" }}>
                     <Shield size={16} color="var(--color-secondary)" />
                     <span style={{ fontFamily: "var(--font-body)", fontSize: "0.775rem", color: "var(--color-on-surface-variant)" }}>
                       Payment held in <strong style={{ color: "var(--color-on-surface)" }}>AMANOTA Escrow</strong> — released after session completion.
@@ -456,7 +460,7 @@ export default function LessonPage() {
                     </div>
                   ) : (
                     <button onClick={handleBookClick}
-                      style={{ width: "100%", padding: "0.875rem", borderRadius: "0.75rem", border: "none", cursor: "pointer", backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)", fontFamily: "var(--font-label)", fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", boxShadow: "0 4px 16px rgba(53,37,205,0.3)" }}>
+                      style={{ width: "100%", padding: "0.875rem", borderRadius: "0.75rem", border: "none", cursor: "pointer", backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)", fontFamily: "var(--font-label)", fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", boxShadow: "0 4px 16px rgba(15,118,110,0.3)" }}>
                       <Lock size={20} /> {selectedTier === "recorded" ? "Watch & Pay" : "Book & Pay"} — {formatRwf(mode.priceRwf)}
                     </button>
                   )}

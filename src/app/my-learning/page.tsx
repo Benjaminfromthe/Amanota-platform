@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { FadeUp, StaggerGrid, StaggerItem } from "@/components/ui/MotionPrimitives";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { useApp } from "@/context/AppContext";
@@ -115,9 +116,9 @@ export default function MyLearningPage() {
     <>
       <Header />
       <main style={{ width: "100%", minHeight: "100vh", backgroundColor: "var(--color-surface)" }}>
-        <div style={{ background: "linear-gradient(to bottom, rgba(222,232,255,0.4), var(--color-surface) 60%)" }}>
+        <div style={{ background: "linear-gradient(to bottom, rgba(16,185,129,0.09), var(--color-surface) 60%)" }}>
           <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "2rem 2rem 1.5rem" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", marginBottom: "1.5rem" }}>
+            <FadeUp style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", marginBottom: "1.5rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                 <div style={{ width: "4rem", height: "4rem", borderRadius: "1rem", backgroundColor: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-on-primary)", fontFamily: "var(--font-headline)", fontSize: "1.25rem", fontWeight: 700 }}>
                   {currentUser.initials || "AM"}
@@ -149,16 +150,16 @@ export default function MyLearningPage() {
                   <PlusCircle size={19} /> Find an Instructor
                 </Link>
               </div>
-            </div>
+            </FadeUp>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem", marginBottom: "1.5rem" }}>
+            <StaggerGrid style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem", marginBottom: "1.5rem" }}>
               {[
                 { label: "Unlocked Lessons", value: `${unlockedLessons.length}`, sub: "Lifetime access", iconNode: <Monitor size={24} color="var(--color-primary)" />, iconBg: "var(--color-primary-fixed)" },
                 { label: "Upcoming Sessions", value: `${upcomingBookings.length}`, sub: "Escrow protected", iconNode: <Users size={24} color="var(--color-secondary)" />, iconBg: "var(--color-secondary-container)" },
                 { label: "Total Spent", value: formatRwf(totalSpent), sub: "Escrow vault", iconNode: <Wallet size={24} color="var(--color-primary)" />, iconBg: "var(--color-primary-fixed)" },
                 { label: "Past Sessions", value: `${pastBookings.length}`, sub: "Completed", iconNode: <History size={24} color="var(--color-primary)" />, iconBg: "var(--color-surface-container-highest)" },
               ].map((m) => (
-                <div key={m.label} style={{ backgroundColor: "var(--color-surface-container-lowest)", padding: "1rem", borderRadius: "1rem", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <StaggerItem key={m.label} hoverLift className="card-lift" style={{ backgroundColor: "var(--color-surface-container-lowest)", padding: "1rem", borderRadius: "1rem", border: "1px solid var(--color-outline-variant)", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
                     <p style={{ fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, color: "var(--color-on-surface-variant)", textTransform: "uppercase", letterSpacing: "0.08em", margin: "0 0 0.25rem" }}>{m.label}</p>
                     <p style={{ fontFamily: "var(--font-headline)", fontSize: "1.375rem", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.25rem" }}>{m.value}</p>
@@ -167,9 +168,9 @@ export default function MyLearningPage() {
                   <div style={{ width: "2.75rem", height: "2.75rem", borderRadius: "0.75rem", backgroundColor: m.iconBg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     {m.iconNode}
                   </div>
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </div>
         </div>
 
@@ -246,7 +247,7 @@ export default function MyLearningPage() {
 
           {activeTab === "upcoming" && (
             <>
-              <div style={{ background: "linear-gradient(to right, rgba(0,108,73,0.08), rgba(108,248,187,0.15), var(--color-surface-container-high))", padding: "1rem", borderRadius: "1rem", display: "flex", alignItems: "flex-start", gap: "0.75rem", marginBottom: "1.5rem" }}>
+              <div style={{ background: "linear-gradient(to right, rgba(0,108,73,0.08), rgba(16,185,129,0.15), var(--color-surface-container-high))", padding: "1rem", borderRadius: "1rem", display: "flex", alignItems: "flex-start", gap: "0.75rem", marginBottom: "1.5rem" }}>
                 <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "0.75rem", backgroundColor: "var(--color-secondary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <Scale size={22} color="var(--color-on-secondary)" />
                 </div>

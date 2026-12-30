@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { MotionDialog } from "@/components/ui/MotionPrimitives";
 import {
   PlayCircle, X, UserPlus, LogIn,
   Eye, EyeOff, AlertCircle, MailCheck,
@@ -119,12 +120,9 @@ export default function OnboardingModal({ onClose, reason, onSuccess }: Props) {
   };
 
   return (
-    <div
-      style={{ position: "fixed", inset: 0, zIndex: 300, backgroundColor: "rgba(15,23,42,0.65)", backdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{ backgroundColor: "white", borderRadius: "1.25rem", width: "100%", maxWidth: "27rem", boxShadow: "0 24px 48px -8px rgba(30,41,59,0.28)", overflow: "hidden", maxHeight: "92vh", overflowY: "auto" }}>
-        <div style={{ background: "linear-gradient(135deg, #1e1b4b 0%, var(--color-primary) 100%)", padding: "1.25rem 1.5rem 1rem", position: "sticky", top: 0, zIndex: 1 }}>
+    <MotionDialog open onClose={onClose} maxWidth="27rem">
+      <div style={{ backgroundColor: "white", borderRadius: "1.25rem", width: "100%", boxShadow: "0 24px 48px -8px rgba(15,17,21,0.28)", overflow: "hidden", maxHeight: "92vh", overflowY: "auto" }}>
+        <div style={{ background: "linear-gradient(135deg, #0f1115 0%, var(--color-primary) 100%)", padding: "1.25rem 1.5rem 1rem", position: "sticky", top: 0, zIndex: 1 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.1875rem" }}>
@@ -163,7 +161,7 @@ export default function OnboardingModal({ onClose, reason, onSuccess }: Props) {
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.625rem" }}>
                 <button onClick={() => setMode("register")}
-                  style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.9375rem", borderRadius: "0.75rem", border: "2px solid var(--color-primary)", backgroundColor: "rgba(226,223,255,0.08)", cursor: "pointer", textAlign: "left", width: "100%" }}>
+                  style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.9375rem", borderRadius: "0.75rem", border: "2px solid var(--color-primary)", backgroundColor: "rgba(16,185,129,0.10)", cursor: "pointer", textAlign: "left", width: "100%" }}>
                   <div style={{ width: "36px", height: "36px", borderRadius: "0.5rem", backgroundColor: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <UserPlus size={17} color="white" />
                   </div>
@@ -221,7 +219,7 @@ export default function OnboardingModal({ onClose, reason, onSuccess }: Props) {
                     { id: "tutor", label: "Teach" },
                   ] as const).map((r) => (
                     <button key={r.id} type="button" onClick={() => setRole(r.id)}
-                      style={{ flex: 1, padding: "0.5rem", borderRadius: "0.5rem", border: `2px solid ${role === r.id ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: role === r.id ? "rgba(226,223,255,0.2)" : "white", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: "0.8rem", fontWeight: 700, color: role === r.id ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>
+                      style={{ flex: 1, padding: "0.5rem", borderRadius: "0.5rem", border: `2px solid ${role === r.id ? "var(--color-primary)" : "var(--color-outline-variant)"}`, backgroundColor: role === r.id ? "rgba(16,185,129,0.16)" : "white", cursor: "pointer", fontFamily: "var(--font-label)", fontSize: "0.8rem", fontWeight: 700, color: role === r.id ? "var(--color-primary)" : "var(--color-on-surface-variant)" }}>
                       {r.label}
                     </button>
                   ))}
@@ -276,7 +274,7 @@ export default function OnboardingModal({ onClose, reason, onSuccess }: Props) {
           )}
         </div>
       </div>
-    </div>
+    </MotionDialog>
   );
 }
 
