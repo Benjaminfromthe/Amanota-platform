@@ -8,7 +8,7 @@ import AuthExperience from "@/components/auth/AuthExperience";
 function LoginContent() {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("return") ?? "/";
-  return <AuthExperience initialMode="signin" returnUrl={returnUrl} />;
+  return <AuthExperience initialMode="signin" returnUrl={returnUrl} oauthError={searchParams.get("error") === "oauth_failed"} />;
 }
 
 export default function LoginPage() {

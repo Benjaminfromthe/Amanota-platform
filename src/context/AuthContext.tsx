@@ -79,13 +79,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchProfile = useCallback(async (userId: string): Promise<UserProfile | null> => {
     if (!sb) return null;
     try {
+      const { data: { user } } = await sb.auth.getUser();
       const { data, error } = await sb
         .from("profiles")
         .select("*")
         .eq("id", userId)
         .single();
-      if (error || !data) return null;
-      return { ...(data as UserProfile), email: (await sb.auth.getUser()).data.user?.email ?? "" };
+      if (!error && data) {
+        return { ...(data as UserProfile), email: user?.email ?? "" };
+      }
+
+      // First-time Google/OAuth users: ensure a valid profile exists even if the
+      // auth.users trigger has not created one yet. Uses only base-schema columns.
+      const metadata = user?.user_metadata ?? {};
+      const fallbackName =
+        (typeof metadata.full_name === "string" ? metadata.full_name : "") ||
+        (typeof metadata.name === "string" ? metadata.name : "") ||
+        user?.email?.split("@")[0] ||
+        "";
+      const { data: created, error: upsertError } = await sb
+        .from("profiles")
+        .upsert({
+          id: userId,
+          full_name: fallbackName,
+          role: "student",
+          avatar_url: typeof metadata.avatar_url === "string" ? metadata.avatar_url : null,
+        }, { onConflict: "id" })
+        .select()
+        .single();
+
+      if (upsertError || !created) return null;
+      return { ...(created as UserProfile), email: user?.email ?? "" };
     } catch {
       return null;
     }

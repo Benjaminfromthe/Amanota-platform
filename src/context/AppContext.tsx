@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from "react";
 import { getOptionalSupabaseClient, hasSupabaseConfig } from "@/lib/supabase";
-import { getProfile, getLessons } from "@/lib/db";
+import { getProfile, upsertProfile, getLessons } from "@/lib/db";
 import { initialsFromName, ADMIN_INSTRUCTOR } from "@/lib/instructors";
 import {
   TIER_PRICES,
@@ -373,16 +373,32 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
 
     const syncSession = async (userId: string) => {
       try {
-        const [profile, { data: { user } }] = await Promise.all([
-          getProfile(sb, userId),
-          sb.auth.getUser(),
-        ]);
+        const { data: { user } } = await sb.auth.getUser();
         const email = user?.email ?? "";
+        const metadata = user?.user_metadata ?? {};
+        const fallbackName =
+          (typeof metadata.full_name === "string" ? metadata.full_name : "") ||
+          (typeof metadata.name === "string" ? metadata.name : "") ||
+          email.split("@")[0] ||
+          "Member";
+
+        let profile = await getProfile(sb, userId).catch(() => null);
+        if (!profile) {
+          // First-time Google/OAuth users: ensure a valid profile row exists.
+          profile = await upsertProfile(sb, {
+            id: userId,
+            full_name: fallbackName,
+            role: "student",
+            avatar_url: typeof metadata.avatar_url === "string" ? metadata.avatar_url : null,
+          }).catch(() => null);
+        }
+        if (!profile) return; // OnboardingModal handles missing profile gracefully.
+
         dispatch({
           type: "SET_SUPABASE_USER",
           payload: {
             userId,
-            name: profile.full_name || email.split("@")[0] || "Member",
+            name: profile.full_name || fallbackName,
             email,
             role: profile.role ?? "student",
             campusTag: profile.campus_tag ?? null,

@@ -37,6 +37,7 @@ type FieldErrors = Partial<Record<"name" | "email" | "password", string>>;
 interface Props {
   initialMode: AuthMode;
   returnUrl: string;
+  oauthError?: boolean;
 }
 
 const MODE_ICONS: Record<TierId, React.ReactNode> = {
@@ -346,7 +347,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
   );
 }
 
-export default function AuthExperience({ initialMode, returnUrl }: Props) {
+export default function AuthExperience({ initialMode, returnUrl, oauthError = false }: Props) {
   const router = useRouter();
   const { signIn, signUp, signInWithGoogle } = useAuth();
 
@@ -360,7 +361,9 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
   const [campusTag, setCampusTag] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [globalError, setGlobalError] = useState("");
-  const [googleNotice, setGoogleNotice] = useState("");
+  const [googleNotice, setGoogleNotice] = useState(
+    oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : ""
+  );
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -379,6 +382,7 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
     if (typeof window !== "undefined") {
       const target = next === "signin" ? "/login" : "/signup";
       const params = new URLSearchParams(window.location.search);
+      params.delete("error");
       if (returnUrl !== "/") params.set("return", returnUrl);
       else params.delete("return");
       const qs = params.toString();
@@ -622,7 +626,15 @@ export default function AuthExperience({ initialMode, returnUrl }: Props) {
                     >
                       <AlertCircle size={13} style={{ flexShrink: 0, marginTop: "1px" }} />
                       <span style={{ flex: 1 }}>{googleNotice}</span>
-                      <button type="button" onClick={() => setGoogleNotice("")} aria-label="Dismiss notice" style={{ border: "none", background: "transparent", cursor: "pointer", color: "inherit", padding: 0, display: "flex" }}>
+                      <button type="button" onClick={() => {
+                        setGoogleNotice("");
+                        if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("error")) {
+                          const params = new URLSearchParams(window.location.search);
+                          params.delete("error");
+                          const qs = params.toString();
+                          window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                        }
+                      }} aria-label="Dismiss notice" style={{ border: "none", background: "transparent", cursor: "pointer", color: "inherit", padding: 0, display: "flex" }}>
                         <X size={13} />
                       </button>
                     </div>
