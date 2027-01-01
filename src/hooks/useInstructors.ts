@@ -57,7 +57,7 @@ export function useInstructors() {
           }));
         setSupabaseTutors([...approvedManual, ...registered]);
       })
-      .catch(() => { /* tutor directory is optional */ })
+      .catch((err) => { console.warn("[useInstructors] tutor directory unavailable:", err instanceof Error ? err.message : String(err)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);

@@ -11,19 +11,29 @@ export async function GET() {
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sb } = auth.ctx;
 
-  const [profiles, lessons, bookings, audit, walletTxns] = await Promise.all([
-    sb.from("profiles").select("id, full_name, role, is_suspended, tutor_approved, created_at"),
-    sb.from("lessons").select("id, title, category, moderation_status, featured, creator_id, created_at"),
+  let profiles = await sb.from("profiles").select("id, full_name, role, is_suspended, tutor_approved, created_at");
+  if (profiles.error && /is_suspended|tutor_approved/i.test(profiles.error.message)) {
+    console.warn("[admin/overview] 007 columns missing; using base profile columns");
+    profiles = await sb.from("profiles").select("id, full_name, role, created_at");
+  }
+  let lessons = await sb.from("lessons").select("id, title, category, moderation_status, featured, creator_id, created_at");
+  if (lessons.error && /moderation_status|featured/i.test(lessons.error.message)) {
+    console.warn("[admin/overview] 007 lesson columns missing; using base lesson columns");
+    lessons = await sb.from("lessons").select("id, title, category, is_published, creator_id, created_at") as typeof lessons;
+  }
+  const [bookings, auditRes, walletTxns] = await Promise.all([
     sb.from("bookings").select("id, lesson_id, student_id, tier_type, price_rwf, status, created_at"),
     sb.from("admin_audit_logs").select("id, admin_id, action, target_type, target_id, metadata, created_at").order("created_at", { ascending: false }).limit(40),
     sb.from("wallet_transactions").select("total_amount, tutor_cut, platform_cut"),
   ]);
+  const audit = auditRes.error && /admin_audit_logs|does not exist/i.test(auditRes.error.message)
+    ? { data: [], error: null }
+    : auditRes;
 
   if (profiles.error || lessons.error || bookings.error || audit.error || walletTxns.error) {
-    return NextResponse.json(
-      { error: profiles.error?.message || lessons.error?.message || bookings.error?.message || audit.error?.message || walletTxns.error?.message },
-      { status: 500 }
-    );
+    const detail = profiles.error?.message || lessons.error?.message || bookings.error?.message || audit.error?.message || walletTxns.error?.message;
+    console.error("[admin/overview] query failed:", detail);
+    return NextResponse.json({ error: detail }, { status: 500 });
   }
 
   const profileRows = profiles.data ?? [];
@@ -39,7 +49,7 @@ export async function GET() {
     })),
     ...lessonRows.map((l) => ({
       id: `lesson-${l.id}`, kind: "lesson", created_at: l.created_at,
-      title: `Lesson published: ${l.title}`, detail: `${l.category} · ${l.moderation_status}`, targetId: l.id,
+      title: `Lesson published: ${l.title}`, detail: `${l.category} · ${(l as { moderation_status?: string }).moderation_status ?? ((l as { is_published?: boolean }).is_published ? "published" : "hidden")}`, targetId: l.id,
     })),
     ...bookingRows.map((b) => ({
       id: `booking-${b.id}`, kind: "booking", created_at: b.created_at,
@@ -58,10 +68,10 @@ export async function GET() {
   return NextResponse.json({
     kpis: {
       users: profileRows.length,
-      activeInstructors: profileRows.filter((p) => p.role === "tutor" && !p.is_suspended && p.tutor_approved).length,
-      publishedLessons: lessonRows.filter((l) => l.moderation_status === "published").length,
-      hiddenLessons: lessonRows.filter((l) => l.moderation_status !== "published").length,
-      featuredLessons: lessonRows.filter((l) => l.featured).length,
+      activeInstructors: profileRows.filter((p) => p.role === "tutor" && !(p as { is_suspended?: boolean }).is_suspended && ((p as { tutor_approved?: boolean }).tutor_approved ?? true)).length,
+      publishedLessons: lessonRows.filter((l) => (l as { moderation_status?: string }).moderation_status ? l.moderation_status === "published" : (l as { is_published?: boolean }).is_published !== false).length,
+      hiddenLessons: lessonRows.filter((l) => (l as { moderation_status?: string }).moderation_status ? l.moderation_status !== "published" : (l as { is_published?: boolean }).is_published === false).length,
+      featuredLessons: lessonRows.filter((l) => Boolean((l as { featured?: boolean }).featured)).length,
       bookings: bookingRows.length,
       gross,
       tutorPayout,

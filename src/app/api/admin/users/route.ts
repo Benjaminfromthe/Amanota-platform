@@ -13,12 +13,19 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sb } = auth.ctx;
 
-  const [profiles, lessons, bookings] = await Promise.all([
-    sb.from("profiles").select("id, full_name, student_id, role, is_suspended, suspended_reason, permissions, tutor_approved, created_at").order("created_at", { ascending: false }),
+  let profiles = await sb.from("profiles").select("id, full_name, student_id, role, is_suspended, suspended_reason, permissions, tutor_approved, created_at").order("created_at", { ascending: false });
+  if (profiles.error && /column.*does not exist|42703/i.test(profiles.error.message)) {
+    console.warn("[admin/users] 007 columns missing; using base profile columns");
+    profiles = await sb.from("profiles").select("id, full_name, student_id, role, created_at").order("created_at", { ascending: false }) as typeof profiles;
+  }
+  const [lessons, bookings] = await Promise.all([
     sb.from("lessons").select("creator_id"),
     sb.from("bookings").select("student_id"),
   ]);
-  if (profiles.error) return NextResponse.json({ error: profiles.error.message }, { status: 500 });
+  if (profiles.error) {
+    console.error("[admin/users] profiles query failed:", profiles.error.message);
+    return NextResponse.json({ error: profiles.error.message }, { status: 500 });
+  }
 
   const search = (req.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
   const roleFilter = req.nextUrl.searchParams.get("role") ?? "all";
@@ -55,12 +62,24 @@ export async function PATCH(req: NextRequest) {
 
   if (!body.userId) return NextResponse.json({ error: "userId is required" }, { status: 400 });
 
-  const { data: target, error: fetchError } = await ctx.sb
+  let targetQuery = await ctx.sb
     .from("profiles")
     .select("id, role, is_suspended, suspended_reason, permissions")
     .eq("id", body.userId)
     .single();
+  if (targetQuery.error && /column.*does not exist|42703/i.test(targetQuery.error.message)) {
+    targetQuery = await ctx.sb.from("profiles").select("id, role").eq("id", body.userId).single();
+  }
+  const { data: target, error: fetchError } = targetQuery;
   if (fetchError || !target) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+  const countActiveAdmins = async () => {
+    let res = await ctx.sb.from("profiles").select("id").eq("role", "admin").eq("is_suspended", false);
+    if (res.error && /column.*does not exist|42703/i.test(res.error.message)) {
+      res = await ctx.sb.from("profiles").select("id").eq("role", "admin");
+    }
+    return res;
+  };
 
   const patch: Record<string, unknown> = {};
   if (body.role !== undefined) {
@@ -68,11 +87,7 @@ export async function PATCH(req: NextRequest) {
     patch.role = APP_ROLE_TO_DB[nextRole];
     // Last-admin guard: never let the final admin lose admin rights or be suspended.
     if (target.role === "admin" && (nextRole !== "admin" || body.isSuspended === true)) {
-      const { data: admins, error: adminErr } = await ctx.sb
-        .from("profiles")
-        .select("id")
-        .eq("role", "admin")
-        .eq("is_suspended", false);
+      const { data: admins, error: adminErr } = await countActiveAdmins();
       if (adminErr) return NextResponse.json({ error: adminErr.message }, { status: 500 });
       if ((admins ?? []).length <= 1) {
         return NextResponse.json({ error: "Cannot demote or suspend the last active admin." }, { status: 409 });
@@ -81,7 +96,7 @@ export async function PATCH(req: NextRequest) {
   }
   if (body.isSuspended !== undefined) {
     if (target.role === "admin" && body.isSuspended === true) {
-      const { data: admins } = await ctx.sb.from("profiles").select("id").eq("role", "admin").eq("is_suspended", false);
+      const { data: admins } = await countActiveAdmins();
       if ((admins ?? []).length <= 1) {
         return NextResponse.json({ error: "Cannot suspend the last active admin." }, { status: 409 });
       }
@@ -99,7 +114,7 @@ export async function PATCH(req: NextRequest) {
     .from("profiles")
     .update(patch)
     .eq("id", body.userId)
-    .select("id, full_name, role, is_suspended, suspended_reason, permissions, tutor_approved")
+    .select("id, full_name, role")
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

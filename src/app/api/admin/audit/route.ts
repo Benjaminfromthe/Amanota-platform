@@ -17,7 +17,14 @@ export async function GET(req: NextRequest) {
     .select("id, admin_id, action, target_type, target_id, metadata, created_at")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    if (/admin_audit_logs|does not exist/i.test(error.message)) {
+      console.warn("[admin/audit] audit log table missing; run migration 007");
+      return NextResponse.json({ logs: [] });
+    }
+    console.error("[admin/audit] query failed:", error.message);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 
   return NextResponse.json({ logs: data ?? [] });
 }

@@ -9,6 +9,9 @@ export const dynamic = "force-dynamic";
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const auth = await getAdminContext();
-  if (!auth.ok) redirect("/login?error=forbidden");
+  if (!auth.ok) {
+    console.error(`[admin/layout] redirecting to /login?error=forbidden: ${auth.error}`);
+    redirect("/login?error=forbidden");
+  }
   return <>{children}</>;
 }

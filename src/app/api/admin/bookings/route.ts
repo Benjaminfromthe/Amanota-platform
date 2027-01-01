@@ -14,7 +14,7 @@ export async function GET() {
 
   const { data, error } = await sb
     .from("bookings")
-    .select("*, lessons(title, course_code, category), profiles(full_name, email)")
+    .select("*, lessons(title, course_code, category), profiles(full_name)")
     .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ bookings: data ?? [] });

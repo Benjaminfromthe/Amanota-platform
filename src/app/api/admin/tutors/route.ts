@@ -12,14 +12,23 @@ export async function GET() {
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sb } = auth.ctx;
 
-  const [registered, manual, lessons, bookings] = await Promise.all([
-    sb.from("profiles").select("id, full_name, email, headline, bio, category, campus_tag, avatar_url, role, is_suspended, tutor_approved, created_at").eq("role", "tutor").order("created_at", { ascending: false }),
-    sb.from("manual_tutors").select("*").order("created_at", { ascending: false }),
+  let registered = await sb.from("profiles").select("id, full_name, headline, bio, category, campus_tag, avatar_url, role, is_suspended, tutor_approved, created_at").eq("role", "tutor").order("created_at", { ascending: false });
+  if (registered.error && /column.*does not exist|42703/i.test(registered.error.message)) {
+    console.warn("[admin/tutors] 007 columns missing; using base profile columns");
+    registered = await sb.from("profiles").select("id, full_name, headline, bio, category, campus_tag, avatar_url, role, created_at").eq("role", "tutor").order("created_at", { ascending: false }) as typeof registered;
+  }
+  const manualRes = await sb.from("manual_tutors").select("*").order("created_at", { ascending: false });
+  const manual = manualRes.error && /manual_tutors|does not exist/i.test(manualRes.error.message)
+    ? { data: [], error: null }
+    : manualRes;
+  const [lessons, bookings] = await Promise.all([
     sb.from("lessons").select("creator_id, instructor_name"),
     sb.from("bookings").select("tutor_id"),
   ]);
   if (registered.error || manual.error) {
-    return NextResponse.json({ error: registered.error?.message || manual.error?.message }, { status: 500 });
+    const detail = registered.error?.message || manual.error?.message;
+    console.error("[admin/tutors] query failed:", detail);
+    return NextResponse.json({ error: detail }, { status: 500 });
   }
 
   const lessonCounts = new Map<string, number>();

@@ -136,7 +136,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (upsertError || !created) return null;
       return { ...(created as UserProfile), email: user?.email ?? "" };
-    } catch {
+    } catch (err) {
+      console.error("[AuthContext] profile fetch failed:", err instanceof Error ? err.message : String(err));
       return null;
     }
   }, [sb]);
