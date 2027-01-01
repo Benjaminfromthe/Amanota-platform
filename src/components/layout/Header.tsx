@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   PlayCircle, ChevronDown, Search, User, LogIn,
-  LogOut, BookOpen, Settings, ChevronRight, PlusCircle,
+  LogOut, BookOpen, Settings, ChevronRight, PlusCircle, Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useApp } from "@/context/AppContext";
@@ -25,6 +25,9 @@ export default function Header() {
   const { currentUser } = useApp();
   const [query, setQuery] = useState("");
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const isLoggedIn = !!user;
   const displayName = profile?.full_name || currentUser.name || user?.email?.split("@")[0] || "Member";
@@ -37,11 +40,46 @@ export default function Header() {
     router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
   };
 
+  // Outside-click (pointerdown) and Escape handling. The ref wraps BOTH the
+  // trigger button and the AnimatePresence dropdown, so clicks inside never
+  // count as outside clicks and the menu cannot vanish before Sign Out fires.
+  useEffect(() => {
+    if (!userMenuOpen) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setUserMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userMenuOpen]);
+
   const handleSignOut = async () => {
+    if (signingOut) return; // guard against double-clicks
+    setSigningOut(true);
     setUserMenuOpen(false);
-    await signOut();
-    router.push("/");
-    router.refresh();
+    try {
+      await signOut();
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      console.error("[Header] sign-out failed:", err);
+      setUserMenuOpen(true); // let the user retry instead of getting stuck
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -106,8 +144,15 @@ export default function Header() {
               <div style={{ width: "80px", height: "32px", borderRadius: "0.5rem", backgroundColor: "var(--color-surface-container)", animation: "pulse 1.5s ease-in-out infinite" }} />
             </div>
           ) : isLoggedIn ? (
-            <div style={{ position: "relative", marginLeft: "0.25rem" }}>
-              <button onClick={() => setUserMenuOpen(!userMenuOpen)} aria-label="Account menu"
+            <div ref={menuRef} style={{ position: "relative", marginLeft: "0.25rem" }}>
+              <button
+                ref={triggerRef}
+                type="button"
+                onClick={() => setUserMenuOpen((open) => !open)}
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-controls="user-account-menu"
                 style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.3125rem 0.5rem 0.3125rem 0.3125rem", borderRadius: "9999px", border: "1.5px solid var(--color-outline-variant)", backgroundColor: "white", cursor: "pointer" }}>
                 <div style={{ width: "26px", height: "26px", borderRadius: "50%", backgroundColor: "var(--color-obsidian)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--font-label)", fontSize: "0.65rem", fontWeight: 700, color: "var(--color-primary-container)" }}>
                   {displayInitials}
@@ -120,10 +165,14 @@ export default function Header() {
 
               <AnimatedDropdown
                 open={userMenuOpen}
-                className="card-lift"
-                style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, backgroundColor: "white", borderRadius: "0.875rem", border: "1px solid var(--color-outline-variant)", boxShadow: "0 16px 40px -4px rgba(15,17,21,0.16)", padding: "0.5rem", minWidth: "230px", zIndex: 100 }}
+                id="user-account-menu"
+                role="menu"
+                className="card-lift z-50"
+                style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, backgroundColor: "white", borderRadius: "0.875rem", border: "1px solid var(--color-outline-variant)", boxShadow: "0 16px 40px -4px rgba(15,17,21,0.16)", padding: "0.5rem", minWidth: "230px", zIndex: 100 }}
               >
-                <div style={{ padding: "0.875rem 1rem", borderBottom: "1px solid var(--color-outline-variant)", marginBottom: "0.375rem" }} onMouseLeave={() => setUserMenuOpen(false)}>
+                {/* Invisible hover bridge across the 6px gap between trigger and menu */}
+                <div aria-hidden="true" style={{ position: "absolute", top: "-12px", left: 0, right: 0, height: "12px" }} />
+                <div role="presentation" style={{ padding: "0.875rem 1rem", borderBottom: "1px solid var(--color-outline-variant)", marginBottom: "0.375rem" }}>
                   <p style={{ fontFamily: "var(--font-label)", fontSize: "0.875rem", fontWeight: 700, color: "var(--color-on-surface)", margin: "0 0 0.125rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{displayName}</p>
                   <p style={{ fontFamily: "var(--font-body)", fontSize: "0.725rem", color: "var(--color-on-surface-variant)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user?.email}</p>
                   <div style={{ display: "flex", gap: "0.375rem", flexWrap: "wrap", marginTop: "0.625rem" }}>
@@ -143,7 +192,7 @@ export default function Header() {
                   { icon: <Settings size={15} />, label: "Creator Studio", href: "/creator" },
                   ...(isAdmin ? [{ icon: <Settings size={15} />, label: "Platform Admin", href: "/admin" }] : []),
                 ].map((item) => (
-                  <Link key={item.href} href={item.href} onClick={() => setUserMenuOpen(false)}
+                  <Link key={item.href} href={item.href} role="menuitem" onClick={() => setUserMenuOpen(false)}
                     style={{ display: "flex", alignItems: "center", gap: "0.625rem", padding: "0.5625rem 0.875rem", borderRadius: "0.5rem", textDecoration: "none", color: "var(--color-on-surface)", fontFamily: "var(--font-label)", fontSize: "0.825rem", fontWeight: 600 }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "var(--color-surface-container-low)"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "transparent"; }}
@@ -155,12 +204,13 @@ export default function Header() {
                 ))}
 
                 <div style={{ borderTop: "1px solid var(--color-outline-variant)", marginTop: "0.375rem", paddingTop: "0.375rem" }}>
-                  <button onClick={handleSignOut}
-                    style={{ width: "100%", display: "flex", alignItems: "center", gap: "0.625rem", padding: "0.5625rem 0.875rem", borderRadius: "0.5rem", border: "none", cursor: "pointer", backgroundColor: "transparent", color: "var(--color-error)", fontFamily: "var(--font-label)", fontSize: "0.825rem", fontWeight: 600 }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = "var(--color-error-container)"; }}
+                  <button type="button" role="menuitem" onClick={handleSignOut} disabled={signingOut}
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: "0.625rem", padding: "0.5625rem 0.875rem", borderRadius: "0.5rem", border: "none", cursor: signingOut ? "wait" : "pointer", backgroundColor: "transparent", color: "var(--color-error)", fontFamily: "var(--font-label)", fontSize: "0.825rem", fontWeight: 600, opacity: signingOut ? 0.7 : 1 }}
+                    onMouseEnter={(e) => { if (!signingOut) (e.currentTarget as HTMLButtonElement).style.backgroundColor = "var(--color-error-container)"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = "transparent"; }}
                   >
-                    <LogOut size={15} /> Sign Out
+                    {signingOut ? <Loader2 size={15} style={{ animation: "spin 1s linear infinite" }} /> : <LogOut size={15} />}
+                    {signingOut ? "Signing out…" : "Sign Out"}
                   </button>
                 </div>
               </AnimatedDropdown>

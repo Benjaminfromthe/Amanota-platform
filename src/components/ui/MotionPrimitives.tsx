@@ -116,16 +116,22 @@ export function AnimatedDropdown({
   children,
   className,
   style,
+  id,
+  role,
 }: {
   open: boolean;
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  id?: string;
+  role?: string;
 }) {
   return (
     <AnimatePresence>
       {open && (
         <motion.div
+          id={id}
+          role={role}
           initial={{ opacity: 0, y: -6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
