@@ -6,11 +6,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminContext, writeAuditLog } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 import { APP_ROLE_TO_DB, normalizeAppRole, normalizePermissions, type AppRole } from "@/lib/roles";
 
 export async function GET(req: NextRequest) {
   const auth = await getAdminContext("manage_users");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   let profiles = await sb.from("profiles").select("id, full_name, student_id, role, is_suspended, suspended_reason, permissions, tutor_approved, created_at").order("created_at", { ascending: false });
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const auth = await getAdminContext("manage_users");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   let body: {

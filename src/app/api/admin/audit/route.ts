@@ -5,10 +5,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminContext } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 
 export async function GET(req: NextRequest) {
   const auth = await getAdminContext("view_audit_log");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   const limit = Math.min(200, Math.max(1, Number(req.nextUrl.searchParams.get("limit") ?? 100)));

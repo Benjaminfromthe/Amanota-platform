@@ -5,11 +5,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminContext, writeAuditLog } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 import { BETA_CAMPUS_TAGS, isCategoryId } from "@/lib/platform";
 
 export async function GET() {
   const auth = await getAdminContext("manage_tutors");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   let registered = await sb.from("profiles").select("id, full_name, headline, bio, category, campus_tag, avatar_url, role, is_suspended, tutor_approved, created_at").eq("role", "tutor").order("created_at", { ascending: false });
@@ -57,7 +58,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const auth = await getAdminContext("manage_tutors");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   let body: { name?: string; title?: string; bio?: string; categories?: string[]; campusTag?: string | null };
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const auth = await getAdminContext("manage_tutors");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   let body: {
@@ -114,7 +115,7 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const auth = await getAdminContext("manage_tutors");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   const id = req.nextUrl.searchParams.get("id");

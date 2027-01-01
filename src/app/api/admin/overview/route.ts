@@ -5,10 +5,11 @@
 
 import { NextResponse } from "next/server";
 import { getAdminContext } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 
 export async function GET() {
   const auth = await getAdminContext("view_audit_log");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   let profiles = await sb.from("profiles").select("id, full_name, role, is_suspended, tutor_approved, created_at");

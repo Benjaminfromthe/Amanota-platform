@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminContext } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 
 function csvCell(value: unknown): string {
   const str = String(value ?? "");
@@ -14,7 +15,7 @@ function csvCell(value: unknown): string {
 
 export async function GET(req: NextRequest) {
   const auth = await getAdminContext("manage_ledger");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   const { data, error } = await sb.rpc("get_ledger_summary");

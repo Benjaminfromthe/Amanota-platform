@@ -5,12 +5,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminContext, writeAuditLog } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 import { isCategoryId, type CategoryId } from "@/lib/platform";
 import { MODERATION_STATUSES, type ModerationStatus } from "@/lib/roles";
 
 export async function GET(req: NextRequest) {
   const auth = await getAdminContext("manage_lessons");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   let query = sb.from("lessons").select("*").order("created_at", { ascending: false });
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const auth = await getAdminContext("manage_lessons");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   let body: {
@@ -78,7 +79,7 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const auth = await getAdminContext("manage_lessons");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   const lessonId = req.nextUrl.searchParams.get("id");

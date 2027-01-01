@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
   if (!hasSessionCookie && !hasBearer) {
     console.error(`[proxy] DENIED (401): no Supabase session cookie or Bearer token for ${pathname}`);
     if (pathname.startsWith("/api/admin/")) {
-      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      return NextResponse.json({ error: "Authentication required", code: "UNAUTHENTICATED" }, { status: 401 });
     }
     const url = new URL("/login", request.url);
     url.searchParams.set("error", "forbidden");

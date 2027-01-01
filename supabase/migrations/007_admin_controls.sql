@@ -1,14 +1,13 @@
 -- ============================================================
 -- AMANOTA — Server-Enforced Admin Control Center
--- Additive migration: run in Supabase SQL Editor AFTER 001–006.
+-- RUN 007a_user_role_enum.sql FIRST, ALONE, then run this file.
+-- Additive & idempotent: run in Supabase SQL Editor AFTER 001–006.
 -- Preserves all existing enum values, tables, and trigger behavior.
+-- Never references profiles.email (emails live in auth.users).
 -- ============================================================
 
 -- ─── 1. Extend existing enums additively ─────────────────────
-do $$ begin
-  alter type public.user_role add value if not exists 'admin';
-exception when duplicate_object then null; end $$;
-
+-- NOTE: user_role 'admin' is added in 007a_user_role_enum.sql.
 do $$ begin
   alter type public.booking_status add value if not exists 'pending_verification';
 exception when duplicate_object then null; end $$;
@@ -246,9 +245,18 @@ $$;
 
 -- ─── 8. One-time admin bootstrap from configured owner email ─
 -- Authorizes by DB profile role thereafter; this only seeds the first admin.
-update public.profiles p
-   set role = 'admin'
-  from auth.users u
- where p.id = u.id
-   and lower(u.email) = 'benjaminnshimiye633@gmail.com'
-   and p.role <> 'admin';
+-- Requires 007a_user_role_enum.sql to have been run first.
+do $$
+begin
+  if exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+              where t.typname = 'user_role' and e.enumlabel = 'admin') then
+    update public.profiles p
+       set role = 'admin'
+      from auth.users u
+     where p.id = u.id
+       and lower(u.email) = 'benjaminnshimiye633@gmail.com'
+       and p.role::text <> 'admin';
+  else
+    raise notice 'Skipping admin bootstrap: run 007a_user_role_enum.sql first to add user_role.admin';
+  end if;
+end $$;

@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { LayoutPill, EASE } from "@/components/ui/MotionPrimitives";
 import Link from "next/link";
 import {
-  PlayCircle, ArrowLeft, ArrowRight, Mail, Lock, User, Eye, EyeOff,
+  PlayCircle, ArrowLeft, ArrowRight, LogIn, Mail, Lock, User, Eye, EyeOff,
   AlertCircle, Loader2, CheckCircle2, ShieldCheck, Scale, Banknote,
   Monitor, Video, Building2, MapPin, BookOpen, Users, X, ChevronRight,
 } from "lucide-react";
@@ -356,7 +356,7 @@ function ShowcasePanel({ mode }: { mode: AuthMode }) {
 
 export default function AuthExperience({ initialMode, returnUrl, oauthError = false }: Props) {
   const router = useRouter();
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { user, profile, signIn, signUp, signInWithGoogle, signOut, suspendedNotice, clearSuspendedNotice } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
@@ -368,23 +368,34 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
   const [campusTag, setCampusTag] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [globalError, setGlobalError] = useState("");
-  const { suspendedNotice, clearSuspendedNotice } = useAuth();
-  const [googleNotice, setGoogleNotice] = useState(() => {
-    if (typeof window === "undefined") {
-      return oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : "";
-    }
-    const err = new URLSearchParams(window.location.search).get("error");
-    if (err === "forbidden") return "Admin access is restricted to authorized administrators.";
-    if (err === "suspended") {
-      return sessionStorage.getItem("amanota-suspended-reason") ||
-        suspendedNotice ||
-        "This account has been suspended by an administrator.";
-    }
-    return oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : "";
-  });
+  const [googleNotice, setGoogleNotice] = useState(
+    oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : ""
+  );
+  const [forbiddenError, setForbiddenError] = useState(oauthError);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      await Promise.resolve();
+      if (!active) return;
+      const err = new URLSearchParams(window.location.search).get("error");
+      if (err === "forbidden") {
+        setForbiddenError(true);
+        setGoogleNotice("");
+      } else if (err === "suspended") {
+        setGoogleNotice(
+          sessionStorage.getItem("amanota-suspended-reason") ||
+          suspendedNotice ||
+          "This account has been suspended by an administrator."
+        );
+      }
+    })();
+    return () => { active = false; };
+  }, [suspendedNotice]);
 
   const clearFieldError = (field: keyof FieldErrors) =>
     setFieldErrors((prev) => { const next = { ...prev }; delete next[field]; return next; });
@@ -394,6 +405,7 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
     setMode(next);
     setGlobalError("");
     setGoogleNotice("");
+    setForbiddenError(false);
     setFieldErrors({});
     setSuccess(false);
     setShowPw(false);
@@ -407,6 +419,27 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
       window.history.replaceState(null, "", `${target}${qs ? `?${qs}` : ""}`);
     }
   }, [mode, returnUrl]);
+
+  const handleSignOutAndSwitch = async () => {
+    setSwitchingAccount(true);
+    try {
+      await signOut();
+      setForbiddenError(false);
+      setGoogleNotice("");
+      setGlobalError("");
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("error");
+        const qs = params.toString();
+        window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+      }
+      router.refresh();
+    } catch (err) {
+      setGlobalError(err instanceof Error ? err.message : "Could not sign out. Please try again.");
+    } finally {
+      setSwitchingAccount(false);
+    }
+  };
 
   const handleGoogle = async () => {
     setGoogleNotice("");
@@ -611,6 +644,34 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
                 </div>
               ) : (
                 <>
+                  {forbiddenError && (
+                    <div
+                      role="alert"
+                      style={{ marginBottom: "0.75rem", padding: "0.75rem 0.875rem", borderRadius: "0.625rem", backgroundColor: "var(--color-error-container)", color: "var(--color-on-error-container)", fontFamily: "var(--font-body)", fontSize: "0.8125rem", lineHeight: 1.5 }}
+                    >
+                      <p style={{ fontWeight: 700, margin: "0 0 0.25rem" }}>Admin access required</p>
+                      <p style={{ margin: "0 0 0.5rem" }}>
+                        {user
+                          ? `You are signed in as ${user.email ?? "unknown email"} (ID: ${user.id.slice(0, 8)}…), but this account does not currently have admin access.`
+                          : "Sign in with an account that has admin access in public.profiles."}
+                      </p>
+                      {user ? (
+                        <button
+                          type="button"
+                          onClick={handleSignOutAndSwitch}
+                          disabled={switchingAccount}
+                          style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem", padding: "0.375rem 0.75rem", borderRadius: "0.5rem", border: "1px solid currentColor", backgroundColor: "transparent", color: "inherit", cursor: switchingAccount ? "wait" : "pointer", fontFamily: "var(--font-label)", fontSize: "0.775rem", fontWeight: 700 }}
+                        >
+                          {switchingAccount ? <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> : <LogIn size={13} />}
+                          Sign out &amp; switch account
+                        </button>
+                      ) : null}
+                      {profile?.role && (
+                        <p style={{ margin: "0.5rem 0 0", opacity: 0.8, fontSize: "0.75rem" }}>Current profile role: {profile.role}</p>
+                      )}
+                    </div>
+                  )}
+
                   {/* Google OAuth */}
                   <button
                     type="button"
@@ -647,6 +708,7 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
                       <span style={{ flex: 1 }}>{googleNotice}</span>
                       <button type="button" onClick={() => {
                         setGoogleNotice("");
+                        setForbiddenError(false);
                         clearSuspendedNotice();
                         if (typeof window !== "undefined") {
                           try { sessionStorage.removeItem("amanota-suspended-reason"); } catch { /* ignore */ }

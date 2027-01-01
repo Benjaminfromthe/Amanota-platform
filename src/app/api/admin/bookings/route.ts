@@ -5,11 +5,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminContext, writeAuditLog } from "@/lib/admin-auth";
+import { adminErrorResponse } from "@/lib/admin-api";
 import { ADMIN_BOOKING_STATUSES, type AdminBookingStatus } from "@/lib/roles";
 
 export async function GET() {
   const auth = await getAdminContext("manage_bookings");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { sb } = auth.ctx;
 
   const { data, error } = await sb
@@ -22,7 +23,7 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   const auth = await getAdminContext("manage_bookings");
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return adminErrorResponse(auth);
   const { ctx } = auth;
 
   let body: { bookingId?: string; status?: AdminBookingStatus; note?: string };
