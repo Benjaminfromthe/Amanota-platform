@@ -25,9 +25,17 @@ export type FacultyType =
 /** Legacy enum kept because 001_initial_schema.sql creates this column as NOT NULL. */
 export type CampusType = "masoro" | "gishushu";
 export type CategoryType = "academics" | "sports" | "entertainment" | "other_skills";
-export type UserRole = "student" | "tutor";
+export type UserRole = "student" | "tutor" | "admin";
 export type TierType = "recorded" | "online" | "campus" | "custom_location";
-export type BookingStatus = "pending" | "upcoming" | "completed" | "cancelled";
+export type BookingStatus =
+  | "pending"
+  | "upcoming"
+  | "pending_verification"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "refunded";
+export type ModerationStatus = "published" | "hidden" | "flagged" | "archived";
 
 export interface Database {
   public: {
@@ -45,6 +53,10 @@ export interface Database {
           bio: string | null;
           category: CategoryType | null;
           campus_tag: string | null;
+          is_suspended: boolean;
+          suspended_reason: string | null;
+          permissions: Json;
+          tutor_approved: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -60,6 +72,10 @@ export interface Database {
           bio?: string | null;
           category?: CategoryType | null;
           campus_tag?: string | null;
+          is_suspended?: boolean;
+          suspended_reason?: string | null;
+          permissions?: Json;
+          tutor_approved?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -74,6 +90,10 @@ export interface Database {
           bio?: string | null;
           category?: CategoryType | null;
           campus_tag?: string | null;
+          is_suspended?: boolean;
+          suspended_reason?: string | null;
+          permissions?: Json;
+          tutor_approved?: boolean;
           updated_at?: string;
         };
       };
@@ -100,6 +120,8 @@ export interface Database {
           price_custom: number;
           creator_id: string | null;
           is_published: boolean;
+          moderation_status: ModerationStatus;
+          featured: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -125,6 +147,8 @@ export interface Database {
           price_custom?: number;
           creator_id?: string | null;
           is_published?: boolean;
+          moderation_status?: ModerationStatus;
+          featured?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -149,6 +173,8 @@ export interface Database {
           price_custom?: number;
           creator_id?: string | null;
           is_published?: boolean;
+          moderation_status?: ModerationStatus;
+          featured?: boolean;
           updated_at?: string;
         };
       };
@@ -277,6 +303,60 @@ export interface Database {
         };
         Update: Record<string, never>;
       };
+      admin_audit_logs: {
+        Row: {
+          id: string;
+          admin_id: string | null;
+          action: string;
+          target_type: string;
+          target_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          admin_id?: string | null;
+          action: string;
+          target_type: string;
+          target_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+      };
+      manual_tutors: {
+        Row: {
+          id: string;
+          name: string;
+          title: string;
+          bio: string | null;
+          categories: string[];
+          campus_tag: string | null;
+          avatar_url: string | null;
+          approved: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          title?: string;
+          bio?: string | null;
+          categories?: string[];
+          campus_tag?: string | null;
+          avatar_url?: string | null;
+          approved?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          name?: string;
+          title?: string;
+          bio?: string | null;
+          categories?: string[];
+          campus_tag?: string | null;
+          avatar_url?: string | null;
+          approved?: boolean;
+        };
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -287,6 +367,7 @@ export interface Database {
       booking_status: BookingStatus;
       faculty_type: FacultyType;
       category_type: CategoryType;
+      moderation_status: ModerationStatus;
     };
   };
 }

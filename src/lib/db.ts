@@ -28,12 +28,16 @@ export interface ProfileRow {
   student_id: string;
   faculty: string;
   campus: string;
-  role: "student" | "tutor";
+  role: "student" | "tutor" | "admin";
   avatar_url: string | null;
   headline: string | null;
   bio: string | null;
   category: CategoryType | null;
   campus_tag: string | null;
+  is_suspended: boolean;
+  suspended_reason: string | null;
+  permissions: unknown;
+  tutor_approved: boolean;
   created_at: string;
   updated_at: string;
 }

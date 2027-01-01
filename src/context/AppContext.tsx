@@ -56,8 +56,9 @@ export interface User {
   name: string;
   initials: string;
   email: string;
-  role: "student" | "tutor";
+  role: "student" | "tutor" | "admin";
   isAdmin: boolean;
+  isSuspended: boolean;
   campusTag?: string | null;      // optional beta metadata
   isOnboarded: boolean;
 }
@@ -142,9 +143,10 @@ type Action =
         userId: string;
         name: string;
         email: string;
-        role: "student" | "tutor";
+        role: "student" | "tutor" | "admin";
         campusTag?: string | null;
         isAdmin: boolean;
+        isSuspended: boolean;
       };
     }
   | { type: "HYDRATE"; payload: Partial<AppState> };
@@ -158,6 +160,7 @@ const SEED_USER: User = {
   email: "",
   role: "student",
   isAdmin: false,
+  isSuspended: false,
   campusTag: null,
   isOnboarded: false,
 };
@@ -402,7 +405,8 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
             email,
             role: profile.role ?? "student",
             campusTag: profile.campus_tag ?? null,
-            isAdmin: email.toLowerCase() === (process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "benjaminnshimiye633@gmail.com").toLowerCase(),
+            isAdmin: profile.role === "admin",
+            isSuspended: Boolean(profile.is_suspended),
           },
         });
       } catch { /* profile not yet created — onboarding will handle it */ }

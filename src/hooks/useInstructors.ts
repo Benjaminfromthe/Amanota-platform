@@ -23,24 +23,39 @@ export function useInstructors() {
     const sb = getOptionalSupabaseClient();
     if (!sb) return;
     let active = true;
-    void getTutorProfiles(sb)
-      .then((rows) => {
+    void Promise.all([
+      getTutorProfiles(sb),
+      sb.from("manual_tutors").select("*").eq("approved", true).order("created_at", { ascending: false }),
+    ])
+      .then(([rows, manualRes]) => {
         if (!active) return;
-        setSupabaseTutors(
-          rows
-            .filter((row) => row.full_name?.trim())
-            .map((row) => ({
-              id: row.id,
-              name: row.full_name,
-              title: row.headline || "AMANOTA Instructor",
-              bio: row.bio ?? "",
-              categories: [normalizeCategory(row.category ?? DEFAULT_CATEGORY)],
-              campusTag: row.campus_tag ?? null,
-              avatarUrl: row.avatar_url ?? null,
-              role: "tutor" as const,
-              source: "supabase" as const,
-            }))
-        );
+        const registered: Instructor[] = rows
+          .filter((row) => row.full_name?.trim() && !row.is_suspended && row.tutor_approved !== false)
+          .map((row) => ({
+            id: row.id,
+            name: row.full_name,
+            title: row.headline || "AMANOTA Instructor",
+            bio: row.bio ?? "",
+            categories: [normalizeCategory(row.category ?? DEFAULT_CATEGORY)],
+            campusTag: row.campus_tag ?? null,
+            avatarUrl: row.avatar_url ?? null,
+            role: "tutor" as const,
+            source: "supabase" as const,
+          }));
+        const approvedManual: Instructor[] = (manualRes.data ?? [])
+          .filter((t) => t.approved)
+          .map((t) => ({
+            id: t.id,
+            name: t.name,
+            title: t.title || "Instructor",
+            bio: t.bio ?? "",
+            categories: (Array.isArray(t.categories) ? t.categories : [DEFAULT_CATEGORY]).map(normalizeCategory),
+            campusTag: t.campus_tag ?? null,
+            avatarUrl: t.avatar_url ?? null,
+            role: "tutor" as const,
+            source: "supabase" as const,
+          }));
+        setSupabaseTutors([...approvedManual, ...registered]);
       })
       .catch(() => { /* tutor directory is optional */ })
       .finally(() => { if (active) setLoading(false); });

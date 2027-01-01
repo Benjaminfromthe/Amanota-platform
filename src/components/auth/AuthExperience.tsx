@@ -368,9 +368,20 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
   const [campusTag, setCampusTag] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [globalError, setGlobalError] = useState("");
-  const [googleNotice, setGoogleNotice] = useState(
-    oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : ""
-  );
+  const { suspendedNotice, clearSuspendedNotice } = useAuth();
+  const [googleNotice, setGoogleNotice] = useState(() => {
+    if (typeof window === "undefined") {
+      return oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : "";
+    }
+    const err = new URLSearchParams(window.location.search).get("error");
+    if (err === "forbidden") return "Admin access is restricted to authorized administrators.";
+    if (err === "suspended") {
+      return sessionStorage.getItem("amanota-suspended-reason") ||
+        suspendedNotice ||
+        "This account has been suspended by an administrator.";
+    }
+    return oauthError ? "Google sign-in could not be completed. Please try again or use email and password." : "";
+  });
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -636,11 +647,15 @@ export default function AuthExperience({ initialMode, returnUrl, oauthError = fa
                       <span style={{ flex: 1 }}>{googleNotice}</span>
                       <button type="button" onClick={() => {
                         setGoogleNotice("");
-                        if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("error")) {
-                          const params = new URLSearchParams(window.location.search);
-                          params.delete("error");
-                          const qs = params.toString();
-                          window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                        clearSuspendedNotice();
+                        if (typeof window !== "undefined") {
+                          try { sessionStorage.removeItem("amanota-suspended-reason"); } catch { /* ignore */ }
+                          if (new URLSearchParams(window.location.search).has("error")) {
+                            const params = new URLSearchParams(window.location.search);
+                            params.delete("error");
+                            const qs = params.toString();
+                            window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                          }
                         }
                       }} aria-label="Dismiss notice" style={{ border: "none", background: "transparent", cursor: "pointer", color: "inherit", padding: 0, display: "flex" }}>
                         <X size={13} />

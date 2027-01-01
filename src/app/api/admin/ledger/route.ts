@@ -1,45 +1,47 @@
 /**
  * GET /api/admin/ledger
- *
- * Server-side route — calls the get_ledger_summary() Postgres RPC
- * using the service-role key to bypass RLS on platform_ledger.
- * Restricted to the platform admin/creator email.
+ * Category-based ledger summary via get_ledger_summary(), restricted to
+ * admins with `manage_ledger`. Pass ?format=csv for CSV export.
  */
 
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { isAdminEmail } from "@/lib/platform";
+import { NextRequest, NextResponse } from "next/server";
+import { getAdminContext } from "@/lib/admin-auth";
 
-export async function GET() {
-  try {
-    const cookieStore = await cookies();
-    const authClient = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
-    );
-    const { data: { user }, error: authError } = await authClient.auth.getUser();
-    if (authError || !isAdminEmail(user?.email)) {
-      return NextResponse.json({ error: "Admin access required" }, { status: 401 });
-    }
+function csvCell(value: unknown): string {
+  const str = String(value ?? "");
+  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
 
-    const sb = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
+export async function GET(req: NextRequest) {
+  const auth = await getAdminContext("manage_ledger");
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { sb } = auth.ctx;
 
-    const { data, error } = await sb.rpc("get_ledger_summary");
-    if (error) {
-      console.error("[admin/ledger] RPC error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json(typeof data === "string" ? JSON.parse(data) : data);
-  } catch (err) {
-    console.error("[admin/ledger] Unexpected:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  const { data, error } = await sb.rpc("get_ledger_summary");
+  if (error) {
+    console.error("[admin/ledger] RPC error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  const summary = typeof data === "string" ? JSON.parse(data) : data;
+
+  if (req.nextUrl.searchParams.get("format") === "csv") {
+    const rows: string[][] = [["Section", "Category / Mode", "Transactions", "Gross RWF", "Tutor 80% RWF", "Platform 20% RWF"]];
+    for (const c of summary.by_category ?? []) {
+      rows.push(["category", c.category, c.transaction_count, c.gross_rwf, c.tutor_rwf, c.platform_rwf]);
+    }
+    for (const t of summary.by_tier ?? []) {
+      rows.push(["mode", t.tier_type, t.transaction_count, t.gross_rwf, t.tutor_rwf, t.platform_rwf]);
+    }
+    const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n");
+    return new NextResponse(csv, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="amanota-ledger.csv"',
+      },
+    });
+  }
+
+  return NextResponse.json(summary);
 }

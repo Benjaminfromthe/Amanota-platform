@@ -23,12 +23,16 @@ export interface UserProfile {
   id: string;
   email: string;
   full_name: string;
-  role: UserRole;
+  role: UserRole | "admin";
   headline?: string | null;
   bio?: string | null;
   category?: CategoryId | null;
   campus_tag?: string | null;      // optional beta metadata
   avatar_url?: string | null;
+  is_suspended?: boolean;
+  suspended_reason?: string | null;
+  permissions?: unknown;
+  tutor_approved?: boolean;
   created_at?: string;
 }
 
@@ -54,6 +58,8 @@ interface AuthContextValue {
   session: Session | null;
   loading: boolean;
   isLoggedIn: boolean;
+  suspendedNotice: string | null;
+  clearSuspendedNotice: () => void;
   signUp: (data: SignUpData) => Promise<{ error: string | null }>;
   signIn: (data: SignInData) => Promise<{ error: string | null }>;
   signInWithGoogle: (redirectTo?: string) => Promise<{ error: string | null }>;
@@ -75,6 +81,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(Boolean(sb));
+  const [suspendedNotice, setSuspendedNotice] = useState<string | null>(null);
+
+  const clearSuspendedNotice = useCallback(() => setSuspendedNotice(null), []);
+
+  // If an active session resolves to a suspended profile, sign out immediately
+  // and surface a clear reason on the sign-in screen.
+  const enforceSuspension = useCallback(async (p: UserProfile | null) => {
+    if (!p?.is_suspended || !sb) return false;
+    const reason = p.suspended_reason?.trim() || "This account has been suspended by an administrator.";
+    try { sessionStorage.setItem("amanota-suspended-reason", reason); } catch { /* ignore */ }
+    setSuspendedNotice(reason);
+    setProfile(null);
+    setUser(null);
+    setSession(null);
+    await sb.auth.signOut();
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+      window.location.replace("/login?error=suspended");
+    }
+    return true;
+  }, [sb]);
 
   const fetchProfile = useCallback(async (userId: string): Promise<UserProfile | null> => {
     if (!sb) return null;
@@ -126,28 +152,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!sb) return;
     void sb.auth.getSession().then(async ({ data }) => {
       if (data.session) {
-        setSession(data.session);
-        setUser(data.session.user);
         const p = await fetchProfile(data.session.user.id);
-        setProfile(p);
+        if (!(await enforceSuspension(p))) {
+          setSession(data.session);
+          setUser(data.session.user);
+          setProfile(p);
+        }
       }
       setLoading(false);
     });
 
     const { data: { subscription } } = sb.auth.onAuthStateChange(async (event, s) => {
-      setSession(s);
-      setUser(s?.user ?? null);
       if (s?.user) {
         const p = await fetchProfile(s.user.id);
+        if (await enforceSuspension(p)) {
+          if (event === "INITIAL_SESSION") setLoading(false);
+          return;
+        }
+        setSession(s);
+        setUser(s.user);
         setProfile(p);
       } else {
+        setSession(null);
+        setUser(null);
         setProfile(null);
       }
       if (event === "INITIAL_SESSION") setLoading(false);
     });
 
     return () => subscription.unsubscribe();
-  }, [sb, fetchProfile]);
+  }, [sb, fetchProfile, enforceSuspension]);
 
   // ── signUp ───────────────────────────────────────────────────────────────
   const signUp = async (data: SignUpData): Promise<{ error: string | null }> => {
@@ -183,8 +217,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── signIn ───────────────────────────────────────────────────────────────
   const signIn = async ({ email, password }: SignInData): Promise<{ error: string | null }> => {
     if (!sb) return { error: "Database is not configured." };
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    return error ? { error: error.message } : { error: null };
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return { error: error.message };
+    if (data.user) {
+      const p = await fetchProfile(data.user.id);
+      if (await enforceSuspension(p)) {
+        return { error: p?.suspended_reason?.trim() || "This account has been suspended by an administrator." };
+      }
+    }
+    return { error: null };
   };
 
   // ── signInWithGoogle (optional Supabase OAuth provider) ──────────────────
@@ -262,6 +303,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider value={{
       user, profile, session, loading,
       isLoggedIn: !!user,
+      suspendedNotice, clearSuspendedNotice,
       signUp, signIn, signInWithGoogle, signOut, updateProfile, refreshProfile,
     }}>
       {children}
